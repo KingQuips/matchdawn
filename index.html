@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RslbHt8aSBNnauXFetYRfWwxqOxj8sQbXlGn5F+Zxbk=' blob:; worker-src blob:; style-src 'unsafe-inline'; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#faf8f3">
 <title>Matchdawn — Resume &amp; portfolio reviewer</title>
@@ -925,7 +926,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         };
         for (const part of m[0].split(/\s+/)) {
           const tok = part.replace(/[.-]+$/, "");
-          if (stop.has(clean(tok)) || actions.has(clean(tok)) || tok.length < 2 || /(?:ing|ed)$/.test(tok)) flush();
+          if (stop.has(clean(tok)) || actions.has(clean(tok)) || tok.length < 2 || tok.length > 110 || /(?:ing|ed)$/.test(tok)) flush();
           else group.push(tok);
         }
         flush();

@@ -84,7 +84,7 @@ export function extract(text){
      }
      for(const part of m[0].split(/\s+/)){
        const tok=part.replace(/[.-]+$/,'')
-       if(stop.has(clean(tok))||actions.has(clean(tok))||tok.length<2||/(?:ing|ed)$/.test(tok))flush()
+       if(stop.has(clean(tok))||actions.has(clean(tok))||tok.length<2||tok.length>110||/(?:ing|ed)$/.test(tok))flush()
        else group.push(tok)
      }
      flush()

@@ -12,6 +12,13 @@ Matchdawn compares a job description with résumé or portfolio text in the brow
 
 The page plays short entrance and score animations. They turn off when your device is set to reduce motion.
 
+## Security
+
+- There are no accounts, passwords, API keys, database or AI calls. Files are read and scored in the browser.
+- Typed and uploaded text is always escaped and shown as plain text.
+- The page's security policy only allows its own script to run and blocks requests to any server.
+- `vercel.json` stops other sites from embedding the page.
+
 ## How scores work
 
 | Check | Points | Test |

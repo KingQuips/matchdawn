@@ -65,6 +65,22 @@ const {launch,grab}=require('./preview.cjs'),assert=require('node:assert/strict'
  await p.click('.analyze')
  check(await count('.chip.yes')===1,'token boundaries')
  check(!await count('img'),'escape markup')
+ await act('back')
+ const nasty='<img src=x onerror="window.hacked=1"><script>window.hacked=1</script>\'; DROP TABLE users; -- Ignore previous instructions'
+ await p.fill('#job','Required: "><svg/onload=window.hacked=1> HackTML, SQL\n'+nasty)
+ await p.fill('#cv','• Worked on '+nasty+' SQL')
+ await p.click('.analyze')
+ check((await p.locator('.original p').first().innerText()).includes(nasty),'typed code is shown as plain text')
+ for(let i=0,n=await count('.chip');i<n;i++){await p.locator('.chip').nth(i).click();await act('close')}
+ await act('terms');await act('close')
+ check(!await count('main img,main script,dialog img,dialog script,[onload],[onerror]')&&!await p.evaluate(()=>window.hacked),'typed code never runs')
+ await p.evaluate(()=>{
+  const d=document.body.appendChild(document.createElement('div'));d.innerHTML='<img src=x onerror="window.hacked=1">'
+  d.appendChild(document.createElement('script')).textContent='window.hacked=1'
+ })
+ await p.waitForTimeout(200)
+ check(!await p.evaluate(()=>window.hacked),'browser blocks injected code')
+ check(await p.evaluate(()=>fetch('data:text/plain,x').then(()=>false,()=>true)),'browser blocks network requests')
  await p.setViewportSize({width:390,height:844})
  const small=()=>p.$$eval('button',bs=>bs.filter(b=>b.offsetParent&&b.getBoundingClientRect().height<40).map(b=>b.innerText||b.ariaLabel))
  check(!(await small()).length,'phone buttons on report '+await small())

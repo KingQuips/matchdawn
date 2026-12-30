@@ -10,7 +10,11 @@ const modules = ['pdf','pdf.worker'].map(n=>JSON.stringify(read('node_modules/pd
 const lib = esbuild.buildSync({entryPoints:['main.js'],bundle:true,write:false,format:'iife',target:'es2022',legalComments:'inline'}).outputFiles[0].text
 const script = 'const icons='+JSON.stringify(imgs)+', pdfSource=()=>['+modules+'];\n'+lib
 const licenses = ['pdfjs-dist/LICENSE','fflate/LICENSE','lucide/LICENSE','@fontsource-variable/dm-sans/LICENSE','@fontsource/instrument-serif/LICENSE'].map(p=>p+'\n'+read('node_modules/'+p)).join('\n\n')
-const html = read('template.html').replace('/*css*/',()=>css).replace('/*js*/',()=>script.replace(/<\/script/gi,'<\\/script')).replace('<!--license-->',()=>'<script type="text/plain" id="licenses">'+licenses+'</script>')
+// Only this exact script may run, and the page may not contact any server. blob: is for the bundled PDF reader.
+const code = script.replace(/<\/script/gi,'<\\/script')
+const hash = require('crypto').createHash('sha256').update(code).digest('base64')
+const csp = `default-src 'none'; script-src 'sha256-${hash}' blob:; worker-src blob:; style-src 'unsafe-inline'; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'`
+const html = read('template.html').replace('/*csp*/',()=>csp).replace('/*css*/',()=>css).replace('/*js*/',()=>code).replace('<!--license-->',()=>'<script type="text/plain" id="licenses">'+licenses+'</script>')
 fs.writeFileSync('index.html',html)
 
 
