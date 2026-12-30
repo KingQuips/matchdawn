@@ -9,7 +9,7 @@
     "playwright-core": "^1.66.1"
   },
   "type": "module",
-  "name": "rolewise",
+  "name": "matchdawn",
   "version": "1.0.0",
   "license": "MIT",
   "scripts": {

@@ -1,7 +1,7 @@
 const {chromium}=require('playwright-core'), path=require('path')
 async function launch(){
  const browser=await chromium.launch({executablePath:process.env.CHROME})
- const p=await browser.newPage()
+ const p=await browser.newPage({reducedMotion:'reduce'})
  p.on('pageerror',e=>console.error(e));p.on('console',msg=>console.log(msg.text().slice(0,200)))
  await p.goto(require('url').pathToFileURL(path.resolve('index.html')).href)
  return {browser,p}

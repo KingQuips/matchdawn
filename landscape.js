@@ -1,4 +1,8 @@
+// Birds sit above the canvas so they can move. Positions use the same 1440 × 940 frame as the painting.
+const birds=[[118,358,1.05,-.17],[173,310,.86,.2],[205,348,.6,-.21],[75,324,.56,-.12],[1220,280,.76,.16],[1270,305,.53,-.2]]
+const bird=([x,y,s,a],i)=>`<svg viewBox="-13 -7 27 10" style="left:${(x-13*s)/14.4}%;top:${(y-7*s)/9.4}%;width:${27*s/14.4}%;rotate:${a}rad;--i:${i}"><path d="M-12-4Q-5-4 0 0 5-6 13-6 4-3 1 2.5L-1 2Q-5-2-12-4"/></svg>`
 export function landscape(){
+  document.querySelector('.birds').innerHTML=birds.map(bird).join('')
   const canvas = document.querySelector('canvas')
   let last = '', queued
   function paint(){
@@ -64,14 +68,6 @@ export function landscape(){
     ridge([[0,822],[103,840],[188,899],[370,975],[1080,975],[1190,926],[1255,900],[1388,838],[1440,828]],9,'#bd4128','#f45a30',824)
     haze(718,850,605,500,'#fff9eeff')
     haze(718,940,496,410,'#fff8eedd')
-    function bird(x,y,s,a){
-      c.save();c.translate(x,y);c.scale(s,s*940*w/(1440*h));c.rotate(a)
-      c.fillStyle='#563c2f'
-      c.beginPath();c.moveTo(-12,-4);c.quadraticCurveTo(-5,-4,0,0);c.quadraticCurveTo(5,-6,13,-6)
-      c.quadraticCurveTo(4,-3,1,2.5); c.lineTo(-1,2); c.quadraticCurveTo(-5,-2,-12,-4);c.fill();c.restore()
-    }
-    bird(118,358,1.05,-.17);bird(173,310,.86,.20);bird(205,348,.6,-.21);bird(75,324,.56,-.12)
-    bird(1220,280,.76,.16);bird(1270,305,.53,-.2)
     const pixels=c.getImageData(0,0,w,h),p=pixels.data
     for(let i=0;i<p.length;i+=4){
       const mag=5+Math.min(38,(250-p[i+1])*.28)

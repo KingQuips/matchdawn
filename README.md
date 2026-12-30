@@ -1,6 +1,6 @@
-# Rolewise
+# Matchdawn
 
-Rolewise compares a job description with résumé or portfolio text in the browser. The standalone app is one HTML file, `index.html`. Open it in an up-to-date Chrome or Edge browser. No account, API key or local server is needed.
+Matchdawn compares a job description with résumé or portfolio text in the browser. The standalone app is one HTML file, `index.html`. Open it in an up-to-date Chrome or Edge browser. No account, API key or local server is needed.
 
 ## Try a review
 
@@ -9,6 +9,8 @@ Rolewise compares a job description with résumé or portfolio text in the brows
 3. Select a keyword to compare excerpts. Open **Edit keywords** to correct the suggested terms and priority levels. Each added term must appear in the posting.
 4. Compare the original and suggested bullets. Replace bracketed prompts with true details, remove unsupported claims, then select **Apply & rescore**. **Undo rewrite** restores the preceding version.
 5. **Save report** downloads a plain text report containing the job description, current document text, scores, terms and drafts. Keep that file private. The app keeps inputs in memory only. It asks before you reload or close a page that contains text, and has no saved history afterward.
+
+The page plays short entrance and score animations. They turn off when your device is set to reduce motion.
 
 ## How scores work
 

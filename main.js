@@ -72,6 +72,7 @@ function updateKind(){
 kind.onchange=updateKind
 function page(show){
  field('entry').hidden=show;results.hidden=!show;field('example').hidden=show;field('reset').hidden=!show
+ document.body.classList.remove('intro')
  document.body.classList.toggle('view',show)
  window.scrollTo(0,0)
 }
@@ -116,18 +117,31 @@ function resize(el){el.style.height='auto';el.style.height=el.scrollHeight+2+'px
 const sizeAll=()=>all('[data-draft]').forEach(resize)
 window.addEventListener('resize',()=>{if(!results.hidden)sizeAll()})
 results.oninput=e=>{if(e.target.hasAttribute('data-draft')){drafts[result.rows[+e.target.dataset.draft].idx]=e.target.value;resize(e.target)}}
+function countUp(from,to){
+ const el=$('.ring strong'),start=performance.now()
+ if(from===to||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ requestAnimationFrame(function step(now){
+   const t=Math.min(1,Math.max(0,(now-start)/1100))
+   el.textContent=Math.round(from+(to-from)*(1-(1-t)**3))
+   if(t<1&&el.isConnected)requestAnimationFrame(step)
+ })
+}
 function render(){
+ const from=results.hidden?null:result
  result=evaluate(cv.value,terms)
  for(const row of result.rows)if(row.reasons.length&&drafts[row.idx]===undefined)drafts[row.idx]=rewrite(row)
  previousJob=job.value;previousCV=cv.value
- results.innerHTML=report(result,kind.value,job.value,drafts,history.length)
+ results.classList.toggle('enter',!from)
+ results.innerHTML=report(result,kind.value,job.value,drafts,history.length,from)
+ field('toast').hidden=true
  page(true);sizeAll();$('#reportTitle').focus({preventScroll:true})
+ countUp(from?.score??0,result.score)
 }
 function analyze(){
  if(busy)return
  if(!job.value.trim())return issue('Add a job description to get started.',job)
  if(!cv.value.trim())return issue('Add your '+kind.value.toLowerCase()+' to compare with the role.',cv)
- if(/^https?:\/\/\S+$/i.test(cv.value.trim())||/^https?:\/\/\S+$/i.test(job.value.trim()))return issue('Paste the page text instead of a URL. Rolewise works offline.')
+ if(/^https?:\/\/\S+$/i.test(cv.value.trim())||/^https?:\/\/\S+$/i.test(job.value.trim()))return issue('Paste the page text instead of a URL. Matchdawn works offline.')
  if(job.value!==previousJob){terms=extract(job.value);history=[];drafts={}}
  if(cv.value!==previousCV){drafts={};history=[]}
  if(!terms.length)return editor()
@@ -186,14 +200,14 @@ function apply(i){
 }
 function save(){
  const {score,breakdown,items,rows}=result
- const text=['ROLEWISE  /  '+kind.value.toUpperCase()+' REVIEW',score+' / 100','',
+ const text=['MATCHDAWN  /  '+kind.value.toUpperCase()+' REVIEW',score+' / 100','',
  ...breakdown.map(b=>b.name+'   '+b.pts+'/'+b.max+'  ('+b.num+'/'+b.den+')\n'+b.desc),
  'Bullet categories use at least 3 as the denominator. Each category rounds to the nearest point.','',
  'MISSING TERMS',...items.filter(t=>!t.match).map(t=>t.term+' · '+t.weight+'×'),'','MATCHED TERMS',...items.filter(t=>t.match).map(t=>t.term+' · '+t.weight+'×'),'',
  'BULLET REVIEW','Check facts and replace bracketed prompts before using any suggestion.','',
  ...rows.map((r,i)=>[i+1+'. '+r.s,r.reasons.join(' · ')||'All bullet checks passed',r.reasons.length?'Draft: '+drafts[r.idx]:'',''].join('\n')),
  'JOB DESCRIPTION',job.value,'',kind.value.toUpperCase(),cv.value].join('\n')
- const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));link.download='Rolewise-'+kind.value+'-review.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
+ const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));link.download='Matchdawn-'+kind.value+'-review.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
 }
 async function copy(text){
  try{await navigator.clipboard.writeText(text);toast('Copied to clipboard')}

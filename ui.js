@@ -2,12 +2,12 @@ import {rules,pattern,openers} from './score.js'
 export const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 export const icon=n=>icons[n]
 export const button=(act,label,im,cls='secondary',data='')=>`<button class="${cls}" data-act="${act}" type="button" ${data}>${im?icon(im):''}${label}</button>`
-const pill=(t,idx)=>`<button class="chip ${t.match?'yes':'no'}" data-act="inspect" data-i="${idx}" title="See in context · ${t.weight===2?'Core':'Preferred'}">${icon(t.match?'Check':'X')}${esc(t.term)}${t.weight===1?'<small>1×</small>':''}</button>`
+const pill=(t,idx)=>`<button class="chip ${t.match?'yes':'no'}" data-act="inspect" data-i="${idx}" style="--i:${idx}" title="See in context · ${t.weight===2?'Core':'Preferred'}">${icon(t.match?'Check':'X')}${esc(t.term)}${t.weight===1?'<small>1×</small>':''}</button>`
 const summary=`<p>Keyword checks ignore case and extra whitespace. Singular and plural forms match, and so do common equivalents such as JavaScript and JS. Other synonyms and related skills don’t count. Phrases such as “no experience with” are skipped where detected.</p>
 <p>Bullets and unmarked work statements are detected from individual lines. Each of the last three scores divides by the number of detected statements, with a minimum denominator of 3. Each category rounds to the nearest whole point.</p>`
 export const rubric=`<p class="intro">Four checks add up to 100 points. The same rules apply to resumes and text from portfolio case studies.</p>
 ${rules.map(([n,m,d])=>`<section class="criteria"><h3>${n} <strong>${m} pts</strong></h3><p>${d}</p></section>`).join('')}
-<div class="note">${summary}<p>Rolewise suggests up to 28 terms using a skills list, wording and repetition. It flags preferred language when detected. Review these choices in <b>Edit keywords</b> after scoring.</p><p>This local text analysis can miss context, negation and qualifications. It does not predict a hiring decision.</p></div>
+<div class="note">${summary}<p>Matchdawn suggests up to 28 terms using a skills list, wording and repetition. It flags preferred language when detected. Review these choices in <b>Edit keywords</b> after scoring.</p><p>This local text analysis can miss context, negation and qualifications. It does not predict a hiring decision.</p></div>
 <details class="source"><summary>Common opening verbs ${icon('ChevronDown')}</summary><p class="excerpt">Most other past-tense verbs ending in “-ed” also count. ${openers.join(', ')}</p></details>`
 export function marked(s,items){
  const spans=[]
@@ -28,7 +28,8 @@ export function context(s,item){
  return (from?'…':'')+marked(s.slice(from,to),[item])+(s.length>to?'…':'')
 }
 const yn=v=>`<span class="flag ${v?'yes':'no'}">${v?'Yes':'No'}</span>`
-export function report(result,kind,job,drafts,undo){
+// from is the result being replaced, so a rescore animates from the old values.
+export function report(result,kind,job,drafts,undo,from){
  const {items,rows,score,breakdown}=result
  const missing=items.filter(t=>!t.match).length
  const weak=rows.map((r,i)=>({...r,i})).filter(r=>r.reasons.length)
@@ -36,12 +37,12 @@ export function report(result,kind,job,drafts,undo){
  <div class="tools">${undo?button('undo','Undo rewrite','Undo2','plain'):''}${button('export','Save report','Download','secondary')}</div></div>
  <section class="panel score">
  <div class="overview">
- <div class="ring" style="--progress:${score}%"><div><strong>${score}</strong><span>/ 100</span></div></div>
+ <div class="ring" role="img" aria-label="${score} out of 100" style="--progress:${score}%;--from:${from?.score??0}%"><div><strong>${score}</strong><span>/ 100</span></div></div>
  <div><p class="kicker">${kind} match</p><h1 tabindex="-1" id="reportTitle">Your <em>review.</em></h1>
  <p class="muted">${items.length-missing} of ${items.length} terms matched<br>${weak.length} of ${rows.length} bullets to refine</p></div>
  </div>
  <div class="breakdown">
- ${breakdown.map(({name,max,num,den,pts},i)=>`<div><div class="row"><b>${name}</b><span class="fraction">${num}/${den} ${i?'bullets':'weight'}</span><strong>${pts} <small>/ ${max}</small></strong></div><div class="meter"><div style="width:${100*pts/max}%"></div></div></div>`).join('')}
+ ${breakdown.map(({name,max,num,den,pts},i)=>`<div><div class="row"><b>${name}</b><span class="fraction">${num}/${den} ${i?'bullets':'weight'}</span><strong>${pts} <small>/ ${max}</small></strong></div><div class="meter"><div style="width:${100*pts/max}%;--from:${100*(from?.breakdown[i].pts??0)/max}%"></div></div></div>`).join('')}
  </div>
  </section>
  <details class="panel evidence"><summary>${icon('LineChart')}How your score was calculated ${icon('ChevronDown')}</summary>
