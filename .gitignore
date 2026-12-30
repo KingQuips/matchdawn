@@ -1,0 +1,7 @@
+node_modules/
+*.png
+
+# Local samples and archive, kept off GitHub
+Rolewise-source.zip
+Maya-Chen-Resume.pdf
+Data-Analyst-Job.txt

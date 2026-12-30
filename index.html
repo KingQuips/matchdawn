@@ -55,8 +55,8 @@ main{max-width:1050px;width:81%;margin:0 auto}
 .paste,.filebtn{margin-left:auto}
 textarea{display:block;width:100%;resize:none;border:0;outline:none;background:transparent;border-radius:0}
 .card textarea{flex:1;padding:0;margin:22px 0 18px;font-size:15.5px;line-height:1.65;letter-spacing:-.01em;scrollbar-width:thin}
-textarea::placeholder{opacity:1;color:#92908c}
-.foot{height:70px;border-top:1px solid #eeeae5;gap:14px;color:#817d77;font-size:13px;font-variant-numeric:tabular-nums}
+textarea::placeholder{opacity:1;color:#716e69}
+.foot{height:70px;border-top:1px solid #eeeae5;gap:14px;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
 .filebtn{border:0;box-shadow:none;padding:8px 0;color:#46423e;font-weight:600;font-size:14px}
 .filebtn svg{width:17px;height:17px}
 .filebtn:hover{background:none;color:var(--rust)}
@@ -85,6 +85,7 @@ h1{font-size:clamp(72px,10.8vh,94px)}
 main{width:90%}.card{padding:22px 21px 0}.cardHead{gap:10px}.cards{gap:16px}
 }
 @media(max-width:800px){
+button{min-height:40px}
 body{padding-bottom:50px}
 header{padding:20px 5% 0}.brand{font-size:22px;gap:5px}.brand svg{width:35px}
 nav{gap:16px}nav button{font-size:13px;gap:5px}.example{padding:10px 12px}
@@ -218,6 +219,9 @@ body:has(dialog[open]){overflow:hidden}
 }
 @media(max-width:960px){
 .score{grid-template-columns:1fr;gap:25px}.overview{justify-content:center;gap:30px}.breakdown{border:0;padding-left:0}.fraction{display:inline}
+}
+@media(max-width:800px){
+.dismiss{width:40px;height:40px}
 }
 @media(max-width:660px){
 #report{margin-top:22px}.bar{margin:0 auto 16px}.tools{gap:8px}
@@ -839,8 +843,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   var stop = new Set("a an the and to is job title or of for has have be by from with on in our at via between using use uses used as must should will would can you your we are us team teams their this that who candidate candidates applying apply description duties role position work working works based company looking hiring seeking need needs needed want required requires require requirements preferred qualification qualifications minimum plus bonus nice good strong solid proven hands-on excellent demonstrated expert expertise technical skills skill ability knowledge familiarity experience understanding including include includes relevant related equivalent years year yrs more least ability proficient proficiency experienced highly such ideal able great new other tools tool professional senior junior manager engineer developer designer analyst data full stack product software responsibilities responsibility responsible key core essential background people also about environment across within join all into both help support providing provide create build develop implement manage drive design lead maintain write deliver ensure collaborate perform oversee conduct analyze improve make learn own solutions business high quality fast-paced projects project clients client users focused successful opportunity benefits location remote hybrid full-time time part per salary please what how day daily qualifications duties working various minimum degree bachelor bachelors master masters preferred required desirable additional and/or not only like e.g etc".split(" "));
   var words = (s) => s.trim() ? s.trim().split(/\s+/).length : 0;
   var escapeRe = (s) => s.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
+  var groups = "JavaScript|JS,Kubernetes|K8s,PostgreSQL|Postgres,React|React.js|ReactJS,Vue|Vue.js|VueJS,Node.js|NodeJS,Next.js|NextJS,Express.js|ExpressJS,HTML|HTML5,CSS|CSS3,Tailwind CSS|Tailwind,Ruby on Rails|Rails,REST APIs|RESTful APIs,CI/CD|continuous integration,Amazon Web Services|AWS,Google Cloud Platform|Google Cloud|GCP,machine learning|ML,artificial intelligence|AI,natural language processing|NLP,large language models|LLMs,scikit-learn|sklearn,Power BI|PowerBI,Microsoft Excel|Excel,Adobe Photoshop|Photoshop,Adobe Illustrator|Illustrator,data visualization|data visualisation,data modeling|data modelling,A/B testing|A/B tests|split testing,user testing|usability testing,wireframes|wireframing,prototypes|prototyping,user experience|UX,user interface|UI,UI/UX|UX/UI,user-centered design|human-centered design,search engine optimization|SEO,go-to-market|GTM,point of sale|POS,quality assurance|QA,registered nurse|RN,electronic health records|EHR,KPIs|key performance indicators,Google Analytics|GA4".split(",").map((g) => g.split("|"));
+  var singular = (w) => /(?:ss|us|is|[Rr]ails|ics)$/.test(w) ? w : w.replace(/ies$/, "y").replace(/([A-Za-z])s$/, "$1");
+  var norm = (s) => singular(s.trim().replace(/[\s-]+/g, " ")).toLowerCase();
+  var groupOf = new Map(groups.flatMap((g) => g.map((name) => [norm(name), g])));
+  var keyOf = (term) => norm(groupOf.get(norm(term))?.[0] ?? term);
+  function flexible(name) {
+    const parts = name.trim().split(/[\s-]+/), last = parts.at(-1), base = singular(last);
+    let end = escapeRe(last);
+    if (/[^aeiou]y$/.test(base)) end = escapeRe(base.slice(0, -1)) + "(?:y|ies)";
+    else if (base !== last || (parts.length > 1 || /^[a-z]/.test(last)) && /[a-zA-Z]{3}$/.test(last) && !/(?:s|ics)$/i.test(last)) end = escapeRe(base) + "s?";
+    return [...parts.slice(0, -1).map(escapeRe), end].join("[\\s-]+");
+  }
   function pattern(term) {
-    const source = term.trim().split(/\s+/).map(escapeRe).join("\\s+");
+    const source = "(?:" + [term, ...groupOf.get(norm(term)) ?? []].sort((a, b) => b.length - a.length).map(flexible).join("|") + ")";
     return new RegExp("(?<![\\p{L}\\p{N}_+#])(?<![\\p{L}\\p{N}]\\.)" + source + "(?![\\p{L}\\p{N}_+#]|\\.[\\p{L}\\p{N}])", "giu");
   }
   var dict = new RegExp("(?<![\\p{L}\\p{N}_+#])(?<![\\p{L}\\p{N}]\\.)(?:" + catalog.map(escapeRe).join("|") + ")(?![\\p{L}\\p{N}_+#]|\\.[\\p{L}\\p{N}])", "giu");
@@ -861,7 +877,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const skip = /^(?:benefits|compensation|about us|perks|what we offer|equal opportunity|pay range|salary|location|how to apply)\b/i;
       if (skip.test(line)) continue;
       const add = (term, rank, index) => {
-        const key = clean(term);
+        const key = keyOf(term);
         const before = line.slice(0, index);
         const lastNice = Math.max(...[...before.matchAll(new RegExp(nice.source, "gi"))].map((m) => m.index), -1);
         const lastCore = Math.max(...[...before.matchAll(new RegExp(core.source, "gi"))].map((m) => m.index), -1);
@@ -906,11 +922,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     if (selected.length < 3) selected = terms2;
     return selected.sort((a, b) => b.rank + Math.min(b.hits, 3) - (a.rank + Math.min(a.hits, 3)) || a.pos - b.pos).filter((t) => pattern(t.term).test(text)).slice(0, 28).sort((a, b) => a.pos - b.pos).map(({ term, weight }) => ({ term, weight }));
   }
+  var rebuilt = new Set("rebuilt rewrote began brought drew held kept met overcame sent spoke spun undertook".split(" "));
+  var adjective = /^(?:experienced|skilled|dedicated|motivated|talented|certified|detailed|based|located|interested|determined|driven|limited|related|required|educated|qualified|accomplished|seasoned|unmatched|licensed|registered|united|varied|red|bed|.*eed)$/;
+  function isAction(s) {
+    const w = s.split(/[\s,.:]/)[0].toLowerCase();
+    if (weak.test(s) || adjective.test(w)) return false;
+    return actions.has(w) || rebuilt.has(w) || /^[a-z]{2,}ed$/.test(w) || [/s$/, /es$/].some((end) => end.test(w) && actions.has(w.replace(end, ""))) || actions.has(w.replace(/ies$/, "ied"));
+  }
+  var count = "\\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|dozens?)\\b";
+  var counted = new RegExp(count + "|\\b(?:doubled|tripled|quadrupled|halved)\\b", "i");
+  var tenure = new RegExp("(?:\\d+\\+?|" + count + ")\\s*(?:years?|yrs?)\\s+(?:of\\s+)?experience", "gi");
   var marker = /^(?:[•●◦▪‣►◆–—*·✓✔-]|\d{1,2}[.)])\s*/;
   var isHeading = /^(?:skills|tech stack|tools|education|contact|technologies|languages|certifications|summary|profile|experience|work experience|references|interests|projects|employment|professional experience|key skills|technical skills)\s*[:|–-]|^(?:https?:|www\.)/i;
   function metric(s) {
-    const stripped = s.replace(/\[[^\]]*\]/g, "").replace(/\b(?:19|20)\d{2}\b(?!\s*(?:%|customers|users|sales|orders))/g, "").replace(/\b(?:version|v|python|node|react|java|angular|sql server|windows|office|html|css|ios|php|figma)\s*\d+(?:\.\d+)*\b/gi, "").replace(/\d+\+?\s*(?:years?|yrs?)\s+(?:of\s+)?experience/ig, "");
-    return /(?:^|[^\p{L}\d])\d+(?:[.,]\d+)*(?:[%xkmb+]|\b)/iu.test(stripped);
+    const stripped = s.replace(/\[[^\]]*\]/g, "").replace(/\b(?:19|20)\d{2}\b(?!\s*(?:%|customers|users|sales|orders))/g, "").replace(/\b(?:version|v|python|node|react|java|angular|sql server|windows|office|html|css|ios|php|figma)\s*\d+(?:\.\d+)*\b/gi, "").replace(tenure, "");
+    return counted.test(stripped) || /(?:^|[^\p{L}\d])\d+(?:[.,]\d+)*(?:[%xkmb+]|\b)/iu.test(stripped);
   }
   function lines(text) {
     let parts = [], list = false;
@@ -928,7 +954,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if (!s || isHeading.test(s) || /^\S+@\S+$/.test(s)) continue;
       const marked2 = marker.test(line);
       const idx = m.index + m[0].lastIndexOf(s);
-      const active = actions.has(s.split(/[\s,.:]/)[0].toLowerCase()) && !weak.test(s);
+      const active = isAction(s);
       const looks = weak.test(s) || active || /^\w{3,}(ed|ing)\s/i.test(s);
       if (looks) list = false;
       if (list || !looks && s.split(/[,|]/).length >= 3 && !/[.!?]$/.test(s)) continue;
@@ -939,19 +965,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     return parts;
   }
+  var until = "(?:(?!\\bbut\\b|[;\\n]|\\.(?:\\s|$)).)*";
+  var negated = new RegExp("(?<!\\bwith\\s)\\b(?:(?:no|without|lack|lacks|lacking)\\s+(?:\\w+\\s+){0,3}?(?:experience|knowledge|familiarity|exposure|background)|(?:not(?! only)|never|(?:have|do|did)n[\u2019']t)\\s+(?:\\w+\\s+){0,2}?(?:used?|worked|familiar|experienced|proficient|know|learned))\\b" + until, "gi");
   function evaluate(text, terms2) {
-    const items = terms2.map((t) => ({ ...t, match: pattern(t.term).test(text) }));
+    const claimed = text.replace(negated, "\n");
+    const items = terms2.map((t) => ({ ...t, match: pattern(t.term).test(claimed) }));
     const rows = lines(text).map(({ s, idx }) => {
-      const action = actions.has(s.split(/[\s,.:]/)[0].toLowerCase()) && !weak.test(s);
-      const count = words(s), clear = action && count >= 6 && count <= 32;
+      const action = isAction(s);
+      const count2 = words(s), clear = action && count2 >= 6 && count2 <= 32;
       const hasMetric = metric(s), used = items.filter((t) => t.match && pattern(t.term).test(s)).map((t) => t.term);
       const reasons = [];
       if (!action) reasons.push("Weak opener");
-      if (count < 6) reasons.push("Too short");
-      if (count > 32) reasons.push("Too long");
+      if (count2 < 6) reasons.push("Too short");
+      if (count2 > 32) reasons.push("Too long");
       if (!hasMetric) reasons.push("No measurable detail");
       if (!used.length) reasons.push("No job term");
-      return { s, idx, action, count, clear, hasMetric, used, reasons, applied: action && used.length > 0 };
+      return { s, idx, action, count: count2, clear, hasMetric, used, reasons, applied: action && used.length > 0 };
     });
     const totalWeight = items.reduce((n, t) => n + t.weight, 0), got = items.reduce((n, t) => n + (t.match ? t.weight : 0), 0);
     const denom = Math.max(rows.length, 3);
@@ -1029,6 +1058,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     cleaning: "Cleaned"
   };
   var capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  function pastTense(gerund) {
+    if (gerunds[gerund]) return gerunds[gerund];
+    const past = gerund.replace(/ing$/, "ed");
+    return past !== gerund && isAction(past) ? capitalize(past) : "";
+  }
   var objectVerb = (s) => {
     for (const [p, v] of [
       [/^(?:the )?(?:daily |weekly |monthly |sales |financial |status )?(?:reports?|presentations?|newsletters?|briefs?)\b/i, "Prepared"],
@@ -1040,7 +1074,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       [/^(?:the )?(?:social media|inventory|operations|accounts|projects|campaigns|a team|budgets|payroll|schedules)/i, "Managed"],
       [/^(?:data entry|administrative tasks|quality checks|maintenance)/i, "Performed"]
     ]) if (p.test(s)) return v;
-    return "Handled";
+    return "";
   };
   function scope(s) {
     for (const [pattern2, detail] of [
@@ -1064,9 +1098,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     let s = original.replace(/^(?:I |We )/i, "").replace(/^(?:was |am |were )/i, "");
     const shared = /^(?:helped|assisted|contributed|participated|involved|supported|took part|helping)\b/i.test(s);
     const vague = /^(?:worked|working)\s+(on|with)\b/i.test(s);
+    const unprefixed = s;
     s = s.replace(/^(?:responsible for|in charge of|tasked with|duties include[d]?|managed to|experience with|worked on|working on|worked with|working with|helped(?: to| with| in)?|assisted(?: with| in| on)?|contributed to|participated in|involved in|took part in|supported|helping(?: with)?|did|made)\s+/i, "");
     const head = s.split(" ")[0].toLowerCase(), rest = s.slice(head.length).trimStart();
-    const direct = gerunds[head];
+    const direct = pastTense(head);
     let out;
     const people = /^(?:(?:a|the|our|my) )?(?:customers?|clients?|patients?|students?|guests?|staff|users?|team|colleagues?|engineers?|designers?|developers?|managers?|sales team|marketing team)\b/i.exec(s);
     const tooling = /^(?:used|utilized|leveraged)\s+(.{1,55}?)\s+to\s+(build|create|deliver|automate|design|generate|develop|improve|analyze|manage|reduce|increase|test|deploy|monitor|optimize|track|write|implement|prepare|maintain|process|visualize)\s+(.+)$/i.exec(s);
@@ -1093,7 +1128,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     else if (/^made /i.test(original)) out = "Created " + s;
     else if (/^experience with /i.test(original)) out = "Used " + s + " to [task completed]";
     else if (vague) out = "Implemented [your specific change] " + (/^(?:a |an |the )/i.test(s) ? "in " : "for ") + s;
-    else out = objectVerb(s) + " " + s;
+    else {
+      const verb = objectVerb(s) || (s === unprefixed ? "" : "Handled");
+      if (!verb) return row.s;
+      out = verb + " " + (/^[A-Z][a-z]+\b/.test(s) && s === unprefixed ? s[0].toLowerCase() + s.slice(1) : s);
+    }
     out = out.replace(/\bin order to\b/gi, "to").replace(/\bon a daily basis\b/gi, "daily").replace(/\bon a weekly basis\b/gi, "weekly").replace(/\b(?:successfully|very|various|effectively|proactively)\s+/gi, "").trim();
     if (row.count > 32) {
       const clauses = out.split(/(?<=[.!?])\s+|;\s+|,\s+(?=and |while |including )/);
@@ -1104,7 +1143,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     if (!row.hasMetric && !out.includes("[key outcome]")) {
       if (/^(increased|reduced|grew|improved|lowered|cut|boosted|decreased)\b/i.test(out) && !/\bby\b/i.test(out)) out += " by [amount or percentage] over [period]";
-      else if (/^managed a team of (?:one|two|three|four|five|six|seven|eight|nine|ten)$/i.test(out)) out = "Managed a team of " + "zero one two three four five six seven eight nine ten".split(" ").indexOf(out.split(" ").pop().toLowerCase()) + " to [specific responsibility or outcome]";
       else if (/^used [\w.+#-]+$/i.test(out)) out += " to [specific task] for [number] [users, records or projects]";
       else out += scope(original);
     } else if (row.count < 6 && !out.includes("[")) out += /[%$]|\bsales\b/.test(out) ? " over [time period]" : " for [audience or purpose]";
@@ -1668,12 +1706,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   var icon = (n) => icons[n];
   var button = (act, label, im, cls = "secondary", data = "") => `<button class="${cls}" data-act="${act}" type="button" ${data}>${im ? icon(im) : ""}${label}</button>`;
   var pill = (t, idx) => `<button class="chip ${t.match ? "yes" : "no"}" data-act="inspect" data-i="${idx}" title="See in context \xB7 ${t.weight === 2 ? "Core" : "Preferred"}">${icon(t.match ? "Check" : "X")}${esc(t.term)}${t.weight === 1 ? "<small>1\xD7</small>" : ""}</button>`;
-  var summary = `<p>Keyword checks ignore case and extra whitespace. Whole terms must match, including punctuation. Synonyms, related skills and different word forms don\u2019t count.</p>
+  var summary = `<p>Keyword checks ignore case and extra whitespace. Singular and plural forms match, and so do common equivalents such as JavaScript and JS. Other synonyms and related skills don\u2019t count. Phrases such as \u201Cno experience with\u201D are skipped where detected.</p>
 <p>Bullets and unmarked work statements are detected from individual lines. Each of the last three scores divides by the number of detected statements, with a minimum denominator of 3. Each category rounds to the nearest whole point.</p>`;
   var rubric = `<p class="intro">Four checks add up to 100 points. The same rules apply to resumes and text from portfolio case studies.</p>
 ${rules.map(([n, m, d]) => `<section class="criteria"><h3>${n} <strong>${m} pts</strong></h3><p>${d}</p></section>`).join("")}
 <div class="note">${summary}<p>Rolewise suggests up to 28 terms using a skills list, wording and repetition. It flags preferred language when detected. Review these choices in <b>Edit keywords</b> after scoring.</p><p>This local text analysis can miss context, negation and qualifications. It does not predict a hiring decision.</p></div>
-<details class="source"><summary>Recognized opening verbs ${icon("ChevronDown")}</summary><p class="excerpt">${openers.join(", ")}</p></details>`;
+<details class="source"><summary>Common opening verbs ${icon("ChevronDown")}</summary><p class="excerpt">Most other past-tense verbs ending in \u201C-ed\u201D also count. ${openers.join(", ")}</p></details>`;
   function marked(s, items) {
     const spans = [];
     for (const t of items) for (const m of s.matchAll(pattern(t.term))) spans.push({ start: m.index, end: m.index + m[0].length, match: t.match });
@@ -1688,7 +1726,7 @@ ${rules.map(([n, m, d]) => `<section class="criteria"><h3>${n} <strong>${m} pts<
   }
   function context(s, item) {
     const m = pattern(item.term).exec(s);
-    if (!m) return "No exact match.";
+    if (!m) return "No match.";
     const from = Math.max(0, m.index - 130), to = m.index + m[0].length + 130;
     return (from ? "\u2026" : "") + marked(s.slice(from, to), [item]) + (s.length > to ? "\u2026" : "");
   }
@@ -2153,6 +2191,9 @@ Outcome
         copy(result.rows.filter((r) => r.reasons.length).map((r) => "\u2022 " + drafts[r.idx]).join("\n"));
         break;
     }
+  });
+  window.addEventListener("beforeunload", (e) => {
+    if (job.value || cv.value) e.preventDefault();
   });
   modal.addEventListener("click", (e) => {
     if (e.target === modal) modal.close();
