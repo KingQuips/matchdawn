@@ -58,7 +58,10 @@ function soundButton(){
  b.innerHTML=icon(soundOn()?'Volume2':'VolumeX');b.ariaPressed=soundOn();b.ariaLabel='Sound effects';b.title='Sound effects: '+(soundOn()?'on':'off')
 }
 soundButton()
-document.addEventListener('pointerdown',e=>{if(e.target.closest('button'))play.press()})
+// A mouse press sounds at once. A finger may be starting a scroll, so it waits for the finished tap.
+let finger=false
+document.addEventListener('pointerdown',e=>{finger=e.pointerType!=='mouse';if(!finger&&e.target.closest('button'))play.press()})
+document.addEventListener('click',e=>{if((finger||!e.detail)&&e.target.closest('button'))play.press()})
 function toast(msg){
  clearTimeout(timer);field('toast').textContent=msg;field('toast').hidden=false
  timer=setTimeout(()=>field('toast').hidden=true,3500)
@@ -283,7 +286,6 @@ document.addEventListener('click',async e=>{
  if(!el)return
  const {act,id,i}=el.dataset
  source=el
- if(!e.detail)play.press()
  switch(act){
  case 'close':modal.close();break
  case 'confirm':modal.close();confirmFn();break

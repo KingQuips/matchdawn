@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IVxAsbwSyu0o5woPca/E1e5wX8FTmEUKkjp9WdDDz0A=' blob:; worker-src blob:; style-src 'unsafe-inline'; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lZ2f6Qie2RmMLeVFL2TEoS9ARyI5dPt/RWOfKvpZPKg=' blob:; worker-src blob:; style-src 'unsafe-inline'; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#000000">
 <title>Matchdawn — Resume &amp; portfolio reviewer</title>
@@ -39,15 +39,24 @@ h3{font-size:17px}
 .odo b{font-weight:inherit;white-space:pre}
 .odo b::before{content:"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9"}
 /* First light. It sits low on the first page and rises with the score. */
-#land{position:absolute;z-index:-1;inset:0 0 auto;height:100svh;min-height:680px;overflow:hidden;pointer-events:none}
-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;translate:0 calc(48% - 40%*var(--score,.25));transition:translate 1.4s var(--ease-out)}
+#land{position:absolute;z-index:-1;inset:auto 0 0;height:100svh;min-height:680px;overflow:hidden;pointer-events:none}
+.light{position:absolute;inset:0;translate:0 calc(48% - 40%*var(--score,.25));transition:translate 1.4s var(--ease-out)}
+/* Two paintings of the light sway past each other while one fades in and out, so the pattern keeps changing. */
+canvas{position:absolute;inset:0 -25%;width:150%;height:100%;display:block;transform-origin:50% 100%;animation:sway 17s ease-in-out infinite alternate}
+canvas+canvas{opacity:.5;animation:sway 23s ease-in-out infinite alternate-reverse,shimmer 7s ease-in-out infinite alternate}
+.light .hills{inset:0;width:100%;opacity:1;animation:none}
+.away canvas{animation-play-state:paused}
+@keyframes sway{from{transform:translateX(-7%) skewX(-3deg) scaleY(.95)}to{transform:translateX(7%) skewX(3deg) scaleY(1.05)}}
+@keyframes shimmer{from{opacity:.1}to{opacity:.9}}
 /* The fade runs past the bottom of the light: ending both on one line left a visible seam on scaled screens. */
-.view #land{height:600px;min-height:0;overflow:visible}
+.view #land{inset:0 0 auto;height:600px;min-height:0;overflow:clip visible}
 .view #land::after{content:"";position:absolute;inset:84% 0 -60%;background:linear-gradient(#0000,#000 96px)}
 /* Frames: a hairline with four square corner marks. */
 .frame{position:relative;border:1px solid var(--line);background:var(--panel)}
 .frame::after{content:"";position:absolute;inset:-3px;pointer-events:none;background:linear-gradient(#fff,#fff) 0 0,linear-gradient(#fff,#fff) 100% 0,linear-gradient(#fff,#fff) 0 100%,linear-gradient(#fff,#fff) 100% 100%;background-size:5px 5px;background-repeat:no-repeat}
-header{position:sticky;top:0;z-index:5;justify-content:space-between;padding:14px max(24px,calc(50% - 600px));background:#000000b8;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+header{position:sticky;top:0;z-index:5;justify-content:space-between;padding:14px max(24px,calc(50% - 600px));background:#000}
+/* Content fades out under the header instead of being cut off by it. */
+header::after{content:"";position:absolute;inset:100% 0 auto;height:26px;pointer-events:none;background:linear-gradient(#000,#0000)}
 .brand{font-weight:500;letter-spacing:-.03em;font-size:21px;gap:8px;line-height:1}
 .brand svg{width:34px;height:31px;color:var(--dawn)}
 nav{gap:5px}
@@ -94,6 +103,8 @@ button,.mini,.filebtn,.clear{height:42px}
 .card textarea{font-size:16px}
 .launch{flex-wrap:wrap;gap:8px}
 .analyze{width:100%;height:58px;order:-1}
+/* Crop the light to a narrow screen. Squeezing it turns the soft curtains into stripes. */
+canvas{object-fit:cover;object-position:60% 100%}
 .wide{display:none}.slim{display:inline}
 }
 @media(max-width:570px){
@@ -110,18 +121,18 @@ h1{font-size:12.4vw}.hero p{font-size:17px}
 /* .004 cannot be seen, but unlike 0 it makes the browser draw everything during the wait, not mid-motion. */
 @keyframes rise{from{opacity:.004;translate:0 26px}}
 @keyframes fade{from{opacity:.004}}
-.intro canvas{animation:dawn 1.8s var(--ease-out) backwards}
+.intro .light{animation:dawn 1.8s var(--ease-out) backwards}
 .intro h1{animation:rise .8s var(--ease-out) backwards}
 .intro .hero p{animation:fade .7s .09s var(--ease-out) backwards}
 .intro form{animation:fade .7s .15s var(--ease-out) backwards}
 /* Hold every entrance until the page is built and drawn, or it would freeze halfway. */
-@media(scripting:enabled){body:not(.go) :is(canvas,h1,p,form,.hero,.enter>*,.ticks i){animation-play-state:paused}}
+@media(scripting:enabled){body:not(.go) :is(.light,h1,p,form,.hero,.enter>*,.ticks i),.intro:not(.go) canvas{animation-play-state:paused}}
 .return .hero,.return form{animation:fade .3s var(--ease-out) backwards}
 button svg{transition:translate .2s var(--ease-out),rotate .2s var(--ease-out)}
 @media(hover:hover) and (pointer:fine){.analyze:hover svg{translate:5px}#example:hover svg{translate:2px -2px}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
 :root{--line:#ffffff70;--muted:#d6d7da}
-header{background:#000;-webkit-backdrop-filter:none;backdrop-filter:none}.launch p{background:#000}
+.launch p{background:#000}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop,::details-content{animation:none!important;transition:none!important}}
 #report{overflow-wrap:anywhere}
@@ -265,7 +276,7 @@ details[open]::details-content{height:auto;opacity:1}
 </style>
 </head>
 <body class="intro">
-<div id="land" aria-hidden="true"><canvas></canvas></div>
+<div id="land" aria-hidden="true"><div class="light"><canvas></canvas><canvas></canvas><canvas class="hills"></canvas></div></div>
 <header>
   <div class="brand"><svg viewBox="0 0 48 44" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4.6"><path d="M3 34h42M8 28a16 16 0 0 1 32 0" stroke-width="0"/><path id="rays" d="M2 30h13m18 0h13M3.3 22.5l12.2 4.4m17 0 12.2-4.4M7.1 15.8l10 8.4m13.8 0 10-8.4M13 10.9l6.5 11.3m9 0L35 10.9M20.2 8.3l2.2 12.8m3.2 0 2.2-12.8"/></g></svg>Matchdawn</div>
   <nav><button data-act="sound" class="icon"></button><button data-act="rubric"><i data-i="BookOpen"></i><span class="wide">Scoring rubric</span><span class="slim">Rubric</span></button>
@@ -733,30 +744,41 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 (() => {
   // landscape.js
   function landscape() {
-    const canvas = document.querySelector("#land canvas"), w = canvas.width = 900, h = canvas.height = 520;
-    const c = canvas.getContext("2d"), img = c.createImageData(w, h), d = img.data;
-    let seed = 11;
-    const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-    const knots = Array.from({ length: 512 }, rand);
-    const noise = (x2) => {
+    const land = document.querySelector("#land"), [one, two, front] = land.querySelectorAll("canvas");
+    curtains(one, 11);
+    curtains(two, 29);
+    const w = front.width = 900, h = front.height = 520, c = front.getContext("2d"), noise = waves(11);
+    c.moveTo(0, h);
+    for (let x2 = 0; x2 <= w; x2++) c.lineTo(x2, h * (1 - 0.075 - 0.035 * noise(x2 / 170 + 40) - 0.012 * noise(x2 / 31 + 90) - 3e-3 * noise(x2 / 6)));
+    c.lineTo(w, h);
+    c.fill();
+    new IntersectionObserver(([e]) => land.classList.toggle("away", !e.isIntersecting)).observe(land);
+  }
+  function random(seed) {
+    return () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  }
+  function waves(seed) {
+    const knots = Array.from({ length: 512 }, random(seed));
+    return (x2) => {
       const i2 = Math.floor(x2), f = x2 - i2, t = f * f * (3 - 2 * f);
       return knots[i2 & 511] * (1 - t) + knots[i2 + 1 & 511] * t;
     };
+  }
+  function curtains(canvas, seed) {
+    const w = canvas.width = 780, h = canvas.height = 300, c = canvas.getContext("2d"), img = c.createImageData(w, h), d = img.data;
+    const noise = waves(seed), rand = random(seed);
     const ramp = [[0, 255, 206, 128], [0.1, 250, 150, 84], [0.26, 206, 84, 82], [0.45, 122, 58, 120], [0.68, 48, 48, 116], [1, 6, 8, 26], [9, 0, 0, 0]];
-    const hills = (x2) => 0.075 + 0.035 * noise(x2 / 170 + 40) + 0.012 * noise(x2 / 31 + 90) + 3e-3 * noise(x2 / 6);
-    for (let x2 = 0; x2 < w; x2++) {
-      const ground = hills(x2);
+    for (let px = 0; px < w; px++) {
+      const x2 = px / w * 1350 - 225, glow = 1 - 0.42 * ((x2 - 558) / 558) ** 2;
       for (let y = 0; y < h; y++) {
-        const up = 1 - y / h - ground, o = (y * w + x2) * 4;
-        d[o + 3] = 255;
-        if (up < 0) continue;
-        const s = x2 + up * 70;
+        const up = Math.max(0, 0.93 - y / h), o = (y * w + px) * 4;
+        const s = x2 + 500 + up * 70;
         const fold = 0.55 * noise(s / 120) + 0.3 * noise(s / 38 + 20) + 0.15 * noise(s / 11 + 60);
-        const tall = (0.5 + 0.75 * fold) * (1 - 0.42 * ((x2 - w * 0.62) / (w * 0.62)) ** 2);
-        const v = Math.max(0, up / tall), i2 = ramp.findIndex((k) => k[0] > v), [a, b] = [ramp[i2 - 1], ramp[i2]], t = (v - a[0]) / (b[0] - a[0]);
+        const v = up / ((0.5 + 0.75 * fold) * Math.max(0.3, glow)), i2 = ramp.findIndex((k) => k[0] > v), [a, b] = [ramp[i2 - 1], ramp[i2]], t = (v - a[0]) / (b[0] - a[0]);
         const light = (0.5 + 0.62 * fold) * (1 - 0.35 * Math.min(1, v) * noise(s / 7)), grit = (rand() - 0.5) * 5;
         const fade = Math.min(1, y / h / 0.45);
         for (let k = 0; k < 3; k++) d[o + k] = ((a[k + 1] + (b[k + 1] - a[k + 1]) * t) * light + grit) * fade;
+        d[o + 3] = 255;
       }
     }
     c.putImageData(img, 0, 0);
@@ -1959,8 +1981,13 @@ Outcome
     b.title = "Sound effects: " + (soundOn() ? "on" : "off");
   }
   soundButton();
+  var finger = false;
   document.addEventListener("pointerdown", (e) => {
-    if (e.target.closest("button")) play.press();
+    finger = e.pointerType !== "mouse";
+    if (!finger && e.target.closest("button")) play.press();
+  });
+  document.addEventListener("click", (e) => {
+    if ((finger || !e.detail) && e.target.closest("button")) play.press();
   });
   function toast(msg) {
     clearTimeout(timer);
@@ -2306,7 +2333,6 @@ Outcome
     if (!el) return;
     const { act, id, i: i2 } = el.dataset;
     source = el;
-    if (!e.detail) play.press();
     switch (act) {
       case "close":
         modal.close();

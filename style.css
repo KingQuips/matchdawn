@@ -31,15 +31,24 @@ h3{font-size:17px}
 .odo b{font-weight:inherit;white-space:pre}
 .odo b::before{content:"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9"}
 /* First light. It sits low on the first page and rises with the score. */
-#land{position:absolute;z-index:-1;inset:0 0 auto;height:100svh;min-height:680px;overflow:hidden;pointer-events:none}
-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;translate:0 calc(48% - 40%*var(--score,.25));transition:translate 1.4s var(--ease-out)}
+#land{position:absolute;z-index:-1;inset:auto 0 0;height:100svh;min-height:680px;overflow:hidden;pointer-events:none}
+.light{position:absolute;inset:0;translate:0 calc(48% - 40%*var(--score,.25));transition:translate 1.4s var(--ease-out)}
+/* Two paintings of the light sway past each other while one fades in and out, so the pattern keeps changing. */
+canvas{position:absolute;inset:0 -25%;width:150%;height:100%;display:block;transform-origin:50% 100%;animation:sway 17s ease-in-out infinite alternate}
+canvas+canvas{opacity:.5;animation:sway 23s ease-in-out infinite alternate-reverse,shimmer 7s ease-in-out infinite alternate}
+.light .hills{inset:0;width:100%;opacity:1;animation:none}
+.away canvas{animation-play-state:paused}
+@keyframes sway{from{transform:translateX(-7%) skewX(-3deg) scaleY(.95)}to{transform:translateX(7%) skewX(3deg) scaleY(1.05)}}
+@keyframes shimmer{from{opacity:.1}to{opacity:.9}}
 /* The fade runs past the bottom of the light: ending both on one line left a visible seam on scaled screens. */
-.view #land{height:600px;min-height:0;overflow:visible}
+.view #land{inset:0 0 auto;height:600px;min-height:0;overflow:clip visible}
 .view #land::after{content:"";position:absolute;inset:84% 0 -60%;background:linear-gradient(#0000,#000 96px)}
 /* Frames: a hairline with four square corner marks. */
 .frame{position:relative;border:1px solid var(--line);background:var(--panel)}
 .frame::after{content:"";position:absolute;inset:-3px;pointer-events:none;background:linear-gradient(#fff,#fff) 0 0,linear-gradient(#fff,#fff) 100% 0,linear-gradient(#fff,#fff) 0 100%,linear-gradient(#fff,#fff) 100% 100%;background-size:5px 5px;background-repeat:no-repeat}
-header{position:sticky;top:0;z-index:5;justify-content:space-between;padding:14px max(24px,calc(50% - 600px));background:#000000b8;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+header{position:sticky;top:0;z-index:5;justify-content:space-between;padding:14px max(24px,calc(50% - 600px));background:#000}
+/* Content fades out under the header instead of being cut off by it. */
+header::after{content:"";position:absolute;inset:100% 0 auto;height:26px;pointer-events:none;background:linear-gradient(#000,#0000)}
 .brand{font-weight:500;letter-spacing:-.03em;font-size:21px;gap:8px;line-height:1}
 .brand svg{width:34px;height:31px;color:var(--dawn)}
 nav{gap:5px}
@@ -86,6 +95,8 @@ button,.mini,.filebtn,.clear{height:42px}
 .card textarea{font-size:16px}
 .launch{flex-wrap:wrap;gap:8px}
 .analyze{width:100%;height:58px;order:-1}
+/* Crop the light to a narrow screen. Squeezing it turns the soft curtains into stripes. */
+canvas{object-fit:cover;object-position:60% 100%}
 .wide{display:none}.slim{display:inline}
 }
 @media(max-width:570px){
@@ -102,17 +113,17 @@ h1{font-size:12.4vw}.hero p{font-size:17px}
 /* .004 cannot be seen, but unlike 0 it makes the browser draw everything during the wait, not mid-motion. */
 @keyframes rise{from{opacity:.004;translate:0 26px}}
 @keyframes fade{from{opacity:.004}}
-.intro canvas{animation:dawn 1.8s var(--ease-out) backwards}
+.intro .light{animation:dawn 1.8s var(--ease-out) backwards}
 .intro h1{animation:rise .8s var(--ease-out) backwards}
 .intro .hero p{animation:fade .7s .09s var(--ease-out) backwards}
 .intro form{animation:fade .7s .15s var(--ease-out) backwards}
 /* Hold every entrance until the page is built and drawn, or it would freeze halfway. */
-@media(scripting:enabled){body:not(.go) :is(canvas,h1,p,form,.hero,.enter>*,.ticks i){animation-play-state:paused}}
+@media(scripting:enabled){body:not(.go) :is(.light,h1,p,form,.hero,.enter>*,.ticks i),.intro:not(.go) canvas{animation-play-state:paused}}
 .return .hero,.return form{animation:fade .3s var(--ease-out) backwards}
 button svg{transition:translate .2s var(--ease-out),rotate .2s var(--ease-out)}
 @media(hover:hover) and (pointer:fine){.analyze:hover svg{translate:5px}#example:hover svg{translate:2px -2px}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
 :root{--line:#ffffff70;--muted:#d6d7da}
-header{background:#000;-webkit-backdrop-filter:none;backdrop-filter:none}.launch p{background:#000}
+.launch p{background:#000}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop,::details-content{animation:none!important;transition:none!important}}

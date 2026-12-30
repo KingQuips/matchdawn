@@ -129,7 +129,8 @@ const {launch,grab}=require('./preview.cjs'),assert=require('node:assert/strict'
  warned=false;await p.reload()
  check(!warned,'no warning when empty')
  check((await p.title()).startsWith('Matchdawn'),'name in title')
- const running=q=>q.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length)
+ // The light never stops, so it is left out when looking for other motion.
+ const running=(q,light)=>q.evaluate(light=>document.getAnimations().filter(a=>a.playState==='running'&&(light||!a.effect.target.closest('.light'))).length,light)
  // What the odometer's reels show, as opposed to the text screen readers get.
  const shown=(q,s)=>q.locator(s+' .odo').first().evaluate(e=>+[...e.querySelectorAll('b')].map(b=>{const c=getComputedStyle(b);return Math.round(-parseFloat(c.translate.split(' ')[1])/parseFloat(c.fontSize))%10}).join(''))
  const ring=q=>shown(q,'.total')
@@ -137,7 +138,7 @@ const {launch,grab}=require('./preview.cjs'),assert=require('node:assert/strict'
  check(await p.evaluate(()=>{const [t,a]=['#toast','.analyze'].map(s=>document.querySelector(s).getBoundingClientRect());return t.bottom<=a.top||t.top>=a.bottom}),'message does not cover the analyze button on phones')
  await p.click('.analyze')
  check(!await p.isVisible('#toast'),'old message clears when the report opens')
- check(await running(p)===0,'no motion when reduced motion is on')
+ check(await running(p,true)===0,'no motion when reduced motion is on')
  const total=await ring(p)
  const m=await browser.newPage({viewport:{width:1366,height:900}})
  m.on('pageerror',e=>{console.error(e);process.exit(1)})
@@ -187,6 +188,33 @@ const {launch,grab}=require('./preview.cjs'),assert=require('node:assert/strict'
  const edge=(await scaled.screenshot({clip:{x:2,y:601,width:10,height:4}})).toString('base64'),line=(await scaled.screenshot({clip:{x:2,y:598,width:10,height:4}})).toString('base64')
  const glow=s=>pdfPage.evaluate(async s=>{const i=new Image();i.src='data:image/png;base64,'+s;await i.decode();const c=document.createElement('canvas'),x=c.getContext('2d');c.width=i.width;c.height=i.height;x.drawImage(i,0,0);return Math.max(...x.getImageData(0,0,c.width,c.height).data.filter((_,k)=>k%4<3))},s)
  check(await glow(edge)<12&&await glow(line)<20,'no line under the light on scaled screens')
+ // The light keeps moving, on a computer and on a phone, and text stays readable over it
+ for(const [name,options] of [['computer',{viewport:{width:1366,height:900}}],['phone',{viewport:{width:390,height:844},hasTouch:true,isMobile:true}],['reduced motion',{viewport:{width:1366,height:900},reducedMotion:'reduce'}]]){
+  const sky=await (await browser.newContext(options)).newPage();await sky.goto(p.url());await sky.waitForTimeout(2600)
+  const strip=async()=>(await sky.screenshot({clip:{x:0,y:options.viewport.height-24,width:options.viewport.width,height:20}})).toString('base64')
+  const before=await strip();await sky.waitForTimeout(900);const moved=before!==await strip()
+  check(moved===(name!=='reduced motion'),'light '+(moved?'moves':'is still')+': '+name)
+  if(moved){
+   await sky.click('#example');await sky.waitForTimeout(1600)
+   const swaying=()=>sky.evaluate(()=>document.querySelector('#land').getAnimations({subtree:true}).filter(a=>a.playState==='running').length)
+   check(await swaying()>0,'light still moves on the report: '+name)
+   await sky.evaluate(()=>scrollTo(0,1500));await sky.waitForTimeout(300);check(await swaying()===0,'light rests when scrolled out of view: '+name)
+   await sky.evaluate(()=>scrollTo(0,0));await sky.waitForTimeout(300);check(await swaying()>0,'and wakes up again: '+name)
+   await sky.evaluate(()=>document.body.style.setProperty('--score',1));await sky.waitForTimeout(1500)
+   for(const t of [0,9000,17000,26000]){await sky.evaluate(t=>document.getAnimations().filter(a=>a.effect.target.closest('.light')).forEach(a=>{a.pause();a.currentTime=t}),t)
+    const c=await contrast(sky,['.overview h1','.overview .muted','.total>span:last-child']);check(c.every(([,v])=>v>=4.5),'readable on the '+name+' '+t/1000+'s in: '+c.map(x=>x[1].toFixed(1)).join(', '))}
+   check(await sky.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'light adds no sideways scrolling: '+name)
+  }
+  await sky.context().close()
+ }
+ // On phones the page is taller than the screen, and the light has to carry on without a cut.
+ for(const [w,h] of [[360,640],[412,915]]){
+  const tall=await (await browser.newContext({viewport:{width:w,height:h},isMobile:true,reducedMotion:'reduce'})).newPage();await tall.goto(p.url());await tall.waitForTimeout(400)
+  const jump=async()=>pdfPage.evaluate(async s=>{const i=new Image();i.src='data:image/png;base64,'+s;await i.decode();const c=document.createElement('canvas'),x=c.getContext('2d');c.width=i.width;c.height=i.height;x.drawImage(i,0,0)
+   const d=x.getImageData(4,0,1,c.height).data;let most=0;for(let y=80;y<c.height;y++)most=Math.max(most,[0,1,2].reduce((n,k)=>n+Math.abs(d[y*4+k]-d[y*4-4+k]),0));return most},(await tall.screenshot({fullPage:true})).toString('base64'))
+  const home=await jump();await tall.click('#example');await tall.waitForTimeout(300);const second=await jump()
+  check(home<45&&second<45,'no hard edge in the light at '+w+'x'+h+': '+home+', '+second);await tall.context().close()
+ }
  // Odometers
  const typed=await browser.newPage();await typed.goto(p.url());typed.on('dialog',d=>d.accept())
  for(const n of [9,10,100,99,1,0,12345]){
@@ -224,5 +252,16 @@ const {launch,grab}=require('./preview.cjs'),assert=require('node:assert/strict'
  check(await tones()===quiet,'no sound when off')
  s1.on('dialog',d=>d.accept());await s1.reload()
  check(await s1.getAttribute(mute,'aria-pressed')==='false','sound choice is remembered')
+ // On a phone, a scroll that starts on a button is not a press.
+ const phone=await (await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true})).newPage()
+ await phone.addInitScript(()=>{window.tones=0;const start=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...a){window.tones++;return start.apply(this,a)}})
+ await phone.goto(p.url());await phone.tap('#example');await phone.waitForSelector('.chip');await phone.waitForTimeout(1500)
+ await phone.locator('.chip').nth(5).scrollIntoViewIfNeeded()
+ const heard=()=>phone.evaluate(()=>window.tones),chip=await phone.locator('.chip').nth(5).boundingBox(),silence=await heard(),from=await phone.evaluate(()=>scrollY)
+ const cdp=await phone.context().newCDPSession(phone),touch=(type,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:chip.x+20,y}]})
+ await touch('touchStart',chip.y+15);for(let i=1;i<=10;i++){await touch('touchMove',chip.y+15-i*25);await phone.waitForTimeout(16)}
+ await touch('touchEnd');await phone.waitForTimeout(300)
+ check(await phone.evaluate(()=>scrollY)>from+100&&await heard()===silence,'scrolling from a button makes no sound')
+ await phone.locator('.chip').nth(5).tap();check(await heard()>silence&&await phone.isVisible('dialog'),'a tap on a button still does')
  await browser.close()
 })().catch(e=>{console.error(e);process.exit(1)})

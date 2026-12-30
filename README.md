@@ -10,7 +10,7 @@ Matchdawn compares a job description with résumé or portfolio text in the brow
 4. Compare the original and suggested bullets. Replace bracketed prompts with true details, remove unsupported claims, then select **Apply & rescore**. **Undo rewrite** restores the preceding version.
 5. **Save report** downloads a plain text report containing the job description, current document text, scores, terms and drafts. Keep that file private. The app keeps inputs in memory only. It asks before you reload or close a page that contains text, and has no saved history afterward.
 
-Buttons lean toward the mouse, numbers roll like an odometer, the dawn light rises with the score, and actions make soft tap and whoosh sounds. Motion turns off when your device is set to reduce motion, and the speaker button turns sound off. That choice is the only thing the page stores.
+Buttons lean toward the mouse, numbers roll like an odometer, the dawn light sways and rises with the score, and actions make soft tap and whoosh sounds. Motion turns off when your device is set to reduce motion, and the speaker button turns sound off. That choice is the only thing the page stores.
 
 ## Security
 
