@@ -207,6 +207,26 @@ const {launch,grab}=require('./preview.cjs'),assert=require('node:assert/strict'
   }
   await sky.context().close()
  }
+ // The document type menu opens and closes smoothly, by mouse, finger or keyboard
+ for(const [name,options] of [['mouse',{viewport:{width:1366,height:900}}],['finger',{viewport:{width:390,height:844},hasTouch:true,isMobile:true}],['reduced motion',{viewport:{width:1366,height:900},reducedMotion:'reduce'}]]){
+  const m=await (await browser.newContext(options)).newPage(),still=name==='reduced motion',press=l=>options.hasTouch?l.tap():l.click();await m.goto(p.url());await m.waitForTimeout(2600)
+  // Counts the frames in which the menu was partly faded, over the next 400ms.
+  const watch=()=>m.evaluate(()=>{window.fading=new Promise(done=>{const t0=performance.now();let n=0;(function look(){const o=+getComputedStyle(document.querySelector('#kind'),'::picker(select)').opacity;if(o>.02&&o<.98)n++;performance.now()-t0<400?requestAnimationFrame(look):done(n)})()})})
+  const fading=()=>m.evaluate(()=>window.fading),isOpen=()=>m.evaluate(()=>document.querySelector('#kind').matches(':open'))
+  const option=m.locator('#kind option').nth(1)
+  await watch();await press(m.locator('#kind'));const opening=await fading()
+  check(await isOpen()&&(still?opening===0:opening>3),'menu opens '+(still?'at once':'smoothly')+': '+name+' ('+opening+' frames)')
+  const box=await option.boundingBox();check(box.height>=44&&box.x>=0&&box.x+box.width<=options.viewport.width,'menu rows are big enough and on screen: '+name)
+  const button=await m.locator('.choose').boundingBox();check(box.y>button.y+button.height,'menu opens below its button when there is room: '+name)
+  await watch();await press(option);const closing=await fading()
+  check(!await isOpen()&&await m.textContent('#kindText')==='Portfolio'&&(still?closing===0:closing>3),'choosing works and the menu closes '+(still?'at once':'smoothly')+': '+name+' ('+closing+' frames)')
+  if(name==='mouse'){
+   await m.focus('#kind');await m.keyboard.press('Enter');await m.waitForTimeout(300);check(await isOpen(),'menu opens from the keyboard')
+   await m.keyboard.press('ArrowUp');await m.keyboard.press('Enter');await m.waitForTimeout(300);check(!await isOpen()&&await m.textContent('#kindText')==='Resume','arrow keys choose')
+   await m.keyboard.press('Enter');await m.waitForTimeout(300);await m.keyboard.press('Escape');await m.waitForTimeout(300);check(!await isOpen()&&await m.inputValue('#kind')==='Resume','Escape closes the menu and changes nothing')
+  }
+  await m.context().close()
+ }
  // On phones the page is taller than the screen, and the light has to carry on without a cut.
  for(const [w,h] of [[360,640],[412,915]]){
   const tall=await (await browser.newContext({viewport:{width:w,height:h},isMobile:true,reducedMotion:'reduce'})).newPage();await tall.goto(p.url());await tall.waitForTimeout(400)

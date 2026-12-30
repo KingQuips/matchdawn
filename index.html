@@ -76,6 +76,20 @@ main{width:min(1200px,100% - 48px);margin:0 auto}
 @media(hover:hover) and (pointer:fine){.choose:hover{background:#2a2b2e}}
 .choose select{position:absolute;inset:0;width:100%;opacity:0;font-size:16px}
 option{background:#1c1d1f}
+/* Chrome and Edge let the page draw this menu, so it can move. Other browsers show their own menu. */
+@supports(appearance:base-select){
+.choose select,.choose select::picker(select){appearance:base-select}
+.choose svg{transition:rotate .24s var(--ease-out)}
+.choose:has(select:open) svg{rotate:180deg}
+.choose select::picker(select){box-sizing:border-box;width:200px;position-try-order:normal;margin:6px 0;padding:4px;border:1px solid #ffffff3d;border-radius:0;background:#101011;color:var(--ink);font:500 16px/1 Geist,Arial,sans-serif;letter-spacing:0;transform-origin:0 0;pointer-events:none;opacity:0;scale:.92;translate:0 -10px;transition:opacity .17s var(--ease-out),scale .17s var(--ease-out),translate .17s var(--ease-out),display .17s allow-discrete,overlay .17s allow-discrete}
+.choose select:open::picker(select){pointer-events:auto;opacity:1;scale:1;translate:0;transition-duration:.26s}
+.choose option{min-height:44px;padding:0 12px;background:none;outline:0;transition:opacity .26s var(--ease-out),translate .26s var(--ease-out)}
+.choose option+option{transition-delay:.05s}
+.choose option:is(:hover,:focus-visible){background:#2a2b2e}
+.choose option::checkmark{color:var(--dawn)}
+@starting-style{.choose select:open::picker(select){opacity:0;scale:.92;translate:0 -10px}.choose option{opacity:0;translate:0 -8px}}
+@media(prefers-reduced-motion:reduce){.choose select::picker(select){transition:none!important}}
+}
 .mini,.filebtn,.clear{height:34px;padding:0 11px;font-size:12px}
 .mini svg,.filebtn svg,.clear svg{width:14px;height:14px}
 textarea{display:block;width:100%;resize:none;border:0;outline:none;background:none;border-radius:0}
