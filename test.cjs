@@ -181,6 +181,12 @@ const {launch,grab}=require('./preview.cjs'),assert=require('node:assert/strict'
  check(before>400&&Math.abs(await w.evaluate(()=>scrollY)-before)<250,'applying a rewrite keeps your place')
  check(await w.evaluate(()=>document.activeElement.matches('.rewrites article')),'focus moves to the next bullet')
  await w.click('#reset');check(await w.isVisible('dialog'),'an edited sample asks before clearing')
+ // The light must fade out completely while it moves, also on scaled screens.
+ const scaled=await browser.newPage({viewport:{width:1009,height:762},deviceScaleFactor:1.7857});await scaled.goto(p.url());await scaled.click('#example');await scaled.waitForSelector('body.view.go');await scaled.waitForTimeout(80)
+ await scaled.evaluate(()=>document.getAnimations().forEach(a=>{a.pause();a.currentTime=300}))
+ const edge=(await scaled.screenshot({clip:{x:2,y:601,width:10,height:4}})).toString('base64'),line=(await scaled.screenshot({clip:{x:2,y:598,width:10,height:4}})).toString('base64')
+ const glow=s=>pdfPage.evaluate(async s=>{const i=new Image();i.src='data:image/png;base64,'+s;await i.decode();const c=document.createElement('canvas'),x=c.getContext('2d');c.width=i.width;c.height=i.height;x.drawImage(i,0,0);return Math.max(...x.getImageData(0,0,c.width,c.height).data.filter((_,k)=>k%4<3))},s)
+ check(await glow(edge)<12&&await glow(line)<20,'no line under the light on scaled screens')
  // Odometers
  const typed=await browser.newPage();await typed.goto(p.url());typed.on('dialog',d=>d.accept())
  for(const n of [9,10,100,99,1,0,12345]){
