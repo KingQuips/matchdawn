@@ -4,57 +4,58 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="/*csp*/">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#faf8f3">
+<meta name="theme-color" content="#000000">
 <title>Matchdawn — Resume &amp; portfolio reviewer</title>
 <style>/*css*/</style>
 </head>
 <body class="intro">
-<div id="land" aria-hidden="true"><canvas></canvas><div class="birds"></div></div>
+<div id="land" aria-hidden="true"><canvas></canvas></div>
 <header>
   <div class="brand"><svg viewBox="0 0 48 44" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4.6"><path d="M3 34h42M8 28a16 16 0 0 1 32 0" stroke-width="0"/><path id="rays" d="M2 30h13m18 0h13M3.3 22.5l12.2 4.4m17 0 12.2-4.4M7.1 15.8l10 8.4m13.8 0 10-8.4M13 10.9l6.5 11.3m9 0L35 10.9M20.2 8.3l2.2 12.8m3.2 0 2.2-12.8"/></g></svg>Matchdawn</div>
-  <nav><button data-act="rubric"><i data-i="BookOpen"></i>Scoring rubric</button>
-  <button class="example" id="example" data-act="example">Try example <i data-i="ArrowUpRight"></i></button>
-  <button class="example" id="reset" data-act="reset" hidden><i data-i="RotateCcw"></i>New review</button></nav>
+  <nav><button data-act="sound" class="icon"></button><button data-act="rubric"><i data-i="BookOpen"></i><span class="wide">Scoring rubric</span><span class="slim">Rubric</span></button>
+  <button class="example" id="example" data-act="example"><span class="wide">Try example</span><span class="slim">Example</span><i data-i="ArrowUpRight"></i></button>
+  <button class="example" id="reset" data-act="reset" hidden><i data-i="RotateCcw"></i><span class="wide">New review</span><span class="slim">New</span></button></nav>
 </header>
 <main id="entry">
   <section class="hero">
-    <h1>See how you <em>match.</em></h1>
-    <p>Score your resume or portfolio against a job description, spot missing keywords,<br class="wide"> and get side-by-side bullet rewrites.</p>
+    <h1>See how you match.</h1>
+    <p>Score your resume or portfolio against a job description, spot missing keywords, and get <span style="white-space:nowrap">side-by-side</span> bullet rewrites.</p>
   </section>
   <form id="review" novalidate>
-    <div class="cards">
+    <div class="cards frame">
       <section class="panel card" id="jobCard">
         <div class="row cardHead">
-          <span class="glyph"><i data-i="BriefcaseBusiness"></i></span><h2><label for="job">Job description</label></h2>
+          <h2><label for="job">Job description</label></h2>
           <button type="button" class="mini paste" data-act="paste" data-id="job"><i data-i="Clipboard"></i>Paste</button>
         </div>
-        <textarea id="job" maxlength="80000" placeholder="Paste the job description here, including responsibilities and requirements…" spellcheck="false"></textarea>
+        <textarea id="job" maxlength="80000" placeholder="Paste the full job posting here, or drop a PDF, DOCX or TXT file…" spellcheck="false"></textarea>
         <div class="row foot">
-          <span id="jobCount">0 words</span>
+          <span id="jobCount"></span>
           <button type="button" class="clear" data-act="clear" data-id="job" hidden><i data-i="X"></i>Clear</button>
           <button type="button" class="filebtn" data-act="file" data-id="job" title="Upload job description (PDF, DOCX, TXT)" aria-label="Upload job description"><i data-i="Upload"></i>Upload file</button>
         </div>
       </section>
       <section class="panel card" id="cvCard">
         <div class="row cardHead">
-          <span class="glyph"><i data-i="FileText"></i></span>
           <h2 class="choose"><span id="kindText">Resume</span><i data-i="ChevronDown"></i>
           <select id="kind" aria-label="Document type"><option>Resume</option><option>Portfolio</option></select></h2>
           <button type="button" class="mini paste" data-act="paste" data-id="cv"><i data-i="Clipboard"></i>Paste</button>
         </div>
         <textarea id="cv" aria-label="Resume" maxlength="80000" placeholder="Paste your resume here or upload a file below…" spellcheck="false"></textarea>
         <div class="row foot">
-          <span id="cvCount">0 words</span>
+          <span id="cvCount"></span>
           <button type="button" class="clear" data-act="clear" data-id="cv" hidden><i data-i="X"></i>Clear</button>
           <button type="button" class="filebtn" data-act="file" data-id="cv" title="Upload PDF, DOCX, TXT"><i data-i="Upload"></i>Upload file</button>
         </div>
       </section>
     </div>
     <input type="file" hidden id="file" accept=".pdf,.docx,.txt,.md">
-    <p class="formats">PDF, DOCX or TXT <b>·</b> Up to 10 MB</p>
     <div role="alert" id="error" hidden></div>
-    <button class="primary analyze" type="submit"><i data-i="Sparkles"></i>Analyze match<i data-i="ArrowRight"></i></button>
-    <p class="privacy"><i data-i="LockKeyhole"></i>Your documents stay in your browser</p>
+    <div class="launch">
+      <p class="privacy"><i data-i="LockKeyhole"></i>Your documents stay in your browser</p>
+      <p class="formats">PDF, DOCX or TXT, up to 10 MB</p>
+      <button class="primary analyze wait" type="submit"><span id="next">Add job description</span><i data-i="ArrowRight"></i></button>
+    </div>
   </form>
 </main>
 <main id="report" hidden></main>

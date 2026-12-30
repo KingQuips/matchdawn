@@ -11,9 +11,8 @@ const {launch,grab}=require('./preview.cjs'),assert=require('node:assert/strict'
  await grab(p,1366,768,'rules')
  await act('close')
  await p.click('.analyze')
- check(await p.isVisible('#error'),'empty state')
+ check(await p.evaluate(()=>document.activeElement.id)==='job','empty state')
  await act('example')
- await p.click('.analyze')
  console.log(await read('.overview'),await read('.chips:first-of-type').catch(()=>''), await p.locator('.chip.no').allTextContents())
  await grab(p,1366,768,'result')
  check(await count('article')===3,'three rewrites')
@@ -30,22 +29,21 @@ const {launch,grab}=require('./preview.cjs'),assert=require('node:assert/strict'
  check((await p.locator('.chip').allTextContents()).some(t=>t.includes('Designer')),'custom term')
  await act('apply')
  check((await read('#toast')).includes('brackets'),'prevent unresolved placeholders')
- const initial=await read('.ring')
+ const initial=await read('.total')
  await p.locator('textarea[data-draft]').first().fill('Conducted user research and usability testing with 10 participants.')
  await act('apply')
- check(initial!==await read('.ring'),'rescore')
+ check(initial!==await read('.total'),'rescore')
  await act('undo')
- check(initial===await read('.ring'),'undo')
+ check(initial===await read('.total'),'undo')
  let download=p.waitForEvent('download');await act('export')
  console.log((await download).suggestedFilename())
  await grab(p,390,844,'phoneResult')
  await act('back')
  await p.selectOption('#kind','Portfolio')
  await act('example');await act('confirm')
- await p.click('.analyze')
  check((await read('.overview')).toLowerCase().includes('portfolio'),'portfolio')
- await act('reset');await act('confirm')
- check((await p.inputValue('#job'))==='','new review')
+ await act('reset')
+ check((await p.inputValue('#job'))==='','new review clears an untouched sample at once')
  const upload=async(name,buffer)=>{
   const input=p.waitForEvent('filechooser')
   await p.click('#cvCard .filebtn')
@@ -86,11 +84,44 @@ const {launch,grab}=require('./preview.cjs'),assert=require('node:assert/strict'
  check(!(await small()).length,'phone buttons on report '+await small())
  await act('back')
  check(!(await small()).length,'phone buttons on inputs '+await small())
- const contrast=await p.evaluate(()=>{
-  const lum=c=>c.match(/[\d.]+/g).slice(0,3).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0)
-  return [getComputedStyle(document.querySelector('#job'),'::placeholder').color,getComputedStyle(document.querySelector('#jobCount')).color].map(c=>1.05/(lum(c)+.05))
- })
- check(contrast.every(c=>c>=4.5),'text contrast '+contrast.map(c=>c.toFixed(2)))
+ // Glass has no fixed background, so measure the real pixels behind each text with the text hidden.
+ const contrast=async(q,selectors)=>{
+  const hide=await q.addStyleTag({content:'*,*::placeholder{color:transparent!important}main svg,header svg{opacity:0!important}'}).catch(()=>null)
+  const out=[]
+  for(const s of selectors){
+   const el=q.locator(s).first();await el.scrollIntoViewIfNeeded()
+   const clip=await el.evaluate(e=>{const g=document.createRange();g.selectNodeContents(e);const {x,y,width,height}=(e.placeholder===undefined?g:e).getBoundingClientRect();return {x,y,width,height}})
+   const shot=(await q.screenshot({clip})).toString('base64')
+   await hide.evaluate(n=>n.disabled=true)
+   const color=await el.evaluate(e=>getComputedStyle(e,e.placeholder&&!e.value?'::placeholder':null).color)
+   await hide.evaluate(n=>n.disabled=false)
+   out.push([s,await pdfPage.evaluate(async([shot,color])=>{
+    const lum=c=>c.slice(0,3).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0)
+    const img=new Image();img.src='data:image/png;base64,'+shot;await img.decode()
+    const c=document.createElement('canvas'),x=c.getContext('2d');c.width=img.width;c.height=img.height;x.drawImage(img,0,0)
+    const d=x.getImageData(0,0,c.width,c.height).data,t=lum(color.match(/[\d.]+/g).map(Number)),all=[]
+    for(let i=0;i<d.length;i+=16){const b=lum([d[i],d[i+1],d[i+2]]);all.push((Math.max(b,t)+.05)/(Math.min(b,t)+.05))}
+    return all.sort((a,b)=>a-b)[Math.floor(all.length*.02)]
+   },[shot,color])])
+  }
+  await hide.evaluate(n=>n.remove());return out
+ }
+ const readable=async(name,selectors,min=4.5)=>{const r=await contrast(p,selectors);check(r.every(([,c])=>c>=min),name+' contrast '+r.map(([s,c])=>s+' '+c.toFixed(1)).join(', '))}
+ for(const [w,h] of [[390,844],[1366,768]]){
+  await p.setViewportSize({width:w,height:h});await p.waitForTimeout(500)
+  await readable('inputs '+w,['#job','#jobCount','.hero p','.privacy','.paste','#cvCard .filebtn','.analyze','nav button'])
+  await readable('headline '+w,['h1'],3)
+ }
+ await p.fill('#job',await p.evaluate(()=>'Required: SQL, Python\nPreferred: AWS'));await p.fill('#cv','• Worked with SQL.\n• Helped the team with reports.')
+ await p.click('.analyze')
+ for(const [w,h] of [[390,844],[1366,768]]){
+  await p.setViewportSize({width:w,height:h});await p.waitForTimeout(500)
+  await readable('report '+w,['.overview h1','.overview .muted','.todo button','.todo button>b','.breakdown>div>b','.fraction','.evidence summary','.desc','.chip.no','.chip.yes','.original p','.original h4','.suggested h4','[data-draft]','.reasons span','.apply .mini','.apply .plain','.endnote'])
+ }
+ await p.evaluate(()=>document.body.style.setProperty('--score',1));await p.waitForTimeout(300)
+ await readable('brightest dawn',['.overview h1','.overview .muted','.todo button','.bar .plain','.bar .secondary'])
+ await act('rubric');await readable('dialog',['#modalTitle','.modalBody p','.criteria strong','.actions .primary']);await act('close')
+ await act('back');await p.setViewportSize({width:390,height:844})
  let warned=false
  p.on('dialog',d=>{warned=d.type()==='beforeunload';return d.accept()})
  await p.reload()
@@ -99,8 +130,10 @@ const {launch,grab}=require('./preview.cjs'),assert=require('node:assert/strict'
  check(!warned,'no warning when empty')
  check((await p.title()).startsWith('Matchdawn'),'name in title')
  const running=q=>q.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length)
- const ring=q=>q.locator('.ring strong').innerText().then(Number)
- await p.click('#example')
+ // What the odometer's reels show, as opposed to the text screen readers get.
+ const shown=(q,s)=>q.locator(s+' .odo').first().evaluate(e=>+[...e.querySelectorAll('b')].map(b=>{const c=getComputedStyle(b);return Math.round(-parseFloat(c.translate.split(' ')[1])/parseFloat(c.fontSize))%10}).join(''))
+ const ring=q=>shown(q,'.total')
+ await p.click('#example');await act('back');await p.click('#jobCard .paste');await p.waitForSelector('#toast:not([hidden])')
  check(await p.evaluate(()=>{const [t,a]=['#toast','.analyze'].map(s=>document.querySelector(s).getBoundingClientRect());return t.bottom<=a.top||t.top>=a.bottom}),'message does not cover the analyze button on phones')
  await p.click('.analyze')
  check(!await p.isVisible('#toast'),'old message clears when the report opens')
@@ -109,11 +142,11 @@ const {launch,grab}=require('./preview.cjs'),assert=require('node:assert/strict'
  const m=await browser.newPage({viewport:{width:1366,height:900}})
  m.on('pageerror',e=>{console.error(e);process.exit(1)})
  await m.goto(p.url())
- check(await running(m)>0,'entrance motion')
- await m.click('#example');await m.click('.analyze')
+ await m.waitForSelector('body.go');check(await running(m)>0,'entrance motion')
+ await m.click('#example')
  const early=await ring(m)
  check(early<total,'score counts up from '+early)
- check((await m.getAttribute('.ring','aria-label'))===total+' out of 100','score label is final at once')
+ check((await m.innerText('.total .sr'))===String(total),'screen readers get the final score at once')
  await m.waitForTimeout(2000)
  check(await ring(m)===total,'score settles on '+total)
  check(await m.$$eval('#report *',els=>els.every(e=>getComputedStyle(e).opacity==='1')),'report fully visible after motion')
@@ -121,5 +154,69 @@ const {launch,grab}=require('./preview.cjs'),assert=require('node:assert/strict'
  await m.locator('[data-act="apply"]').first().click()
  check(await ring(m)>=total,'rescore continues from the old score')
  check(!await m.locator('#report.enter').count(),'rescore does not replay the entrance')
+ // Motion must not start in the same frame that builds the report, or its first frames are lost.
+ await m.click('[data-act="back"]');await m.waitForTimeout(500)
+ const held=await m.evaluate(()=>{document.querySelector('.analyze').click();return document.querySelector('#report').getAnimations({subtree:true}).filter(a=>a.playState==='running'&&a.effect.getComputedTiming().duration>=300).length})
+ check(held===0,'report motion waits until the report is drawn')
+ await m.waitForTimeout(150);check(await running(m)>0,'report motion then starts');await m.waitForTimeout(1500)
+ const tiny=await browser.newPage({viewport:{width:320,height:700}});await tiny.goto(p.url())
+ for(const w of [320,360,390]){await tiny.setViewportSize({width:w,height:700});check(await tiny.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('nav').getBoundingClientRect().left>=document.querySelector('.brand').getBoundingClientRect().right+4),'header fits a '+w+'px phone')}
+ // Finding the way: each step says what comes next
+ const w=await browser.newPage({viewport:{width:1366,height:900}});await w.goto(p.url());w.on('dialog',d=>d.accept())
+ const next=()=>w.locator('.analyze').innerText().then(t=>t.trim().toLowerCase())
+ check(await next()==='add job description','button names the first step')
+ await w.click('.analyze');check(await w.evaluate(()=>document.activeElement.id)==='job','first step opens the job box')
+ await w.fill('#job','Required: SQL, Python');check(await next()==='add your resume','button names the second step')
+ await w.selectOption('#kind','Portfolio');check(await next()==='add your portfolio','second step follows the document type');await w.selectOption('#kind','Resume')
+ await w.fill('#cv','• Worked with SQL.');check(await next()==='analyze match','button is ready when both boxes are filled')
+ await w.click('.clear[data-id="job"]');await w.click('.clear[data-id="cv"]')
+ await w.click('#example');check(await w.isVisible('.total'),'example opens a finished report in one click');await w.waitForTimeout(1500)
+ const todo=await w.locator('.todo button').allInnerTexts();console.log(todo)
+ check(todo.length===2&&+todo[0].match(/\+(\d+)/)[1]>=+todo[1].match(/\+(\d+)/)[1],'report lists the biggest gain first')
+ check(todo.reduce((n,t)=>n+ +t.match(/\+(\d+)/)[1],0)===100-await ring(w),'listed gains add up to the missing points')
+ await w.locator('.todo button').first().click();await w.waitForTimeout(900)
+ check(await w.evaluate(()=>{const t=document.querySelector('#rewrites h2').getBoundingClientRect().top;return t>60&&t<300}),'a to-do item jumps to the place to fix it')
+ const card=w.locator('.rewrites article').nth(1);await card.scrollIntoViewIfNeeded();await card.locator('textarea').fill('Improved the onboarding experience for 40 customers with user research.')
+ const before=await w.evaluate(()=>scrollY);await card.locator('[data-act="apply"]').click();await w.waitForTimeout(400)
+ check(before>400&&Math.abs(await w.evaluate(()=>scrollY)-before)<250,'applying a rewrite keeps your place')
+ check(await w.evaluate(()=>document.activeElement.matches('.rewrites article')),'focus moves to the next bullet')
+ await w.click('#reset');check(await w.isVisible('dialog'),'an edited sample asks before clearing')
+ // Odometers
+ const typed=await browser.newPage();await typed.goto(p.url());typed.on('dialog',d=>d.accept())
+ for(const n of [9,10,100,99,1,0,12345]){
+  await typed.fill('#job',Array(n).fill('a').join(' '));await typed.waitForTimeout(60)
+  if(n===10)check(await running(typed)>0,'word count rolls')
+ }
+ await typed.waitForTimeout(900);check(await shown(typed,'#jobCount')===12345,'odometer is right after quick changes')
+ for(const n of [100,99,10,9,0]){await typed.fill('#job',Array(n).fill('a').join(' '));await typed.waitForTimeout(700);const v=await shown(typed,'#jobCount');check(v===n&&(await typed.innerText('#jobCount .sr'))===String(n),'odometer rolls down to '+v)}
+ // Magnetic buttons
+ const spot=(q,s)=>q.locator(s).evaluate(e=>{const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,right:r.right}})
+ for(const [q,name] of [[m,'pulls'],[p,'stays']]){
+  await q.setViewportSize({width:1366,height:900});await q.mouse.move(5,880);await q.waitForTimeout(900)
+  const rest=await spot(q,'[data-act="export"]')
+  await q.mouse.move(rest.right+12,rest.y);await q.waitForTimeout(700)
+  const near=await spot(q,'[data-act="export"]')
+  if(name==='stays'){check(near.x===rest.x,'buttons stay still with reduced motion');continue}
+  check(near.x-rest.x>2&&near.x-rest.x<16,'button is pulled toward a nearby cursor by '+(near.x-rest.x).toFixed(1)+'px')
+  check(await q.$eval('[data-act="export"]',e=>getComputedStyle(e).willChange)==='translate','a pulled button moves on its own layer')
+  await q.mouse.move(5,880);await q.waitForTimeout(1200)
+  check(Math.abs((await spot(q,'[data-act="export"]')).x-rest.x)<.1,'button springs back')
+ }
+ // Sound
+ const s1=await browser.newPage({viewport:{width:1366,height:900}})
+ await s1.addInitScript(()=>{window.tones=0;const start=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...a){window.tones++;return start.apply(this,a)}
+  window.pitch=0;const make=AudioContext.prototype.createOscillator;AudioContext.prototype.createOscillator=function(){const o=make.call(this),set=o.frequency.setValueAtTime;o.frequency.setValueAtTime=function(v,t){window.pitch=Math.max(window.pitch,v);return set.call(this,v,t)};return o}})
+ await s1.goto(p.url())
+ const tones=()=>s1.evaluate(()=>window.tones),mute='[data-act="sound"]'
+ check(await tones()===0,'silent until something is pressed')
+ await s1.click('#example');check(await tones()>0,'press makes a sound')
+ await s1.waitForTimeout(200)
+ const pitch=await s1.evaluate(()=>window.pitch);check(pitch>0&&pitch<=320,'sounds stay low, with no ringing notes: '+Math.round(pitch)+'Hz')
+ await s1.click('[data-act="back"]')
+ await s1.click(mute);check(await s1.getAttribute(mute,'aria-pressed')==='false','sound can be turned off')
+ const quiet=await tones();await s1.click('.analyze');await s1.waitForTimeout(300)
+ check(await tones()===quiet,'no sound when off')
+ s1.on('dialog',d=>d.accept());await s1.reload()
+ check(await s1.getAttribute(mute,'aria-pressed')==='false','sound choice is remembered')
  await browser.close()
 })().catch(e=>{console.error(e);process.exit(1)})

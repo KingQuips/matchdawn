@@ -4,13 +4,13 @@ Matchdawn compares a job description with résumé or portfolio text in the brow
 
 ## Try a review
 
-1. Pick Resume or Portfolio from the document heading. Paste both texts, drop files on the cards or choose **Try example**.
+1. Pick Resume or Portfolio from the document heading. Paste both texts, drop files on the cards or choose **Try example** to open a sample report.
 2. Choose **Analyze match**. Open the score details to inspect the arithmetic and individual statements.
 3. Select a keyword to compare excerpts. Open **Edit keywords** to correct the suggested terms and priority levels. Each added term must appear in the posting.
 4. Compare the original and suggested bullets. Replace bracketed prompts with true details, remove unsupported claims, then select **Apply & rescore**. **Undo rewrite** restores the preceding version.
 5. **Save report** downloads a plain text report containing the job description, current document text, scores, terms and drafts. Keep that file private. The app keeps inputs in memory only. It asks before you reload or close a page that contains text, and has no saved history afterward.
 
-The page plays short entrance and score animations. They turn off when your device is set to reduce motion.
+Buttons lean toward the mouse, numbers roll like an odometer, the dawn light rises with the score, and actions make soft tap and whoosh sounds. Motion turns off when your device is set to reduce motion, and the speaker button turns sound off. That choice is the only thing the page stores.
 
 ## Security
 

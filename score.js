@@ -143,11 +143,11 @@ export function evaluate(text,terms){
    const count=words(s),clear=action&&count>=6&&count<=32
    const hasMetric=metric(s),used=items.filter(t=>t.match&&pattern(t.term).test(s)).map(t=>t.term)
    const reasons=[]
-   if(!action)reasons.push('Weak opener')
+   if(!action)reasons.push('Weak first word')
    if(count<6)reasons.push('Too short')
    if(count>32)reasons.push('Too long')
-   if(!hasMetric)reasons.push('No measurable detail')
-   if(!used.length)reasons.push('No job term')
+   if(!hasMetric)reasons.push('No number')
+   if(!used.length)reasons.push('No job keyword')
    return {s,idx,action,count,clear,hasMetric,used,reasons,applied:action&&used.length>0}
  })
  const totalWeight=items.reduce((n,t)=>n+t.weight,0), got=items.reduce((n,t)=>n+(t.match?t.weight:0),0)

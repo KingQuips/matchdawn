@@ -2,6 +2,9 @@ import {landscape} from './landscape.js'
 import {words,extract,pattern,evaluate} from './score.js'
 import {rewrite} from './rewrite.js'
 import {read} from './read.js'
+import {odo,roll} from './odometer.js'
+import {magnet} from './magnet.js'
+import {play,setSound,soundOn,warm} from './sound.js'
 import {esc,button,icon,report,rubric,context} from './ui.js'
 const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s)), field=id=>$('#'+id)
 const job=field('job'),cv=field('cv'),modal=field('modal'),kind=field('kind'),results=field('report')
@@ -46,7 +49,16 @@ Outcome
 • Reduced onboarding time by 18% in follow-up tests. `
 let terms=[],previousJob='',previousCV='',result,drafts={},history=[],editing=[],inputId,timer,confirmFn,busy=false
 all('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i))
-landscape()
+landscape();magnet()
+for(const id of ['job','cv'])field(id+'Count').innerHTML=odo(0)+' <span>words</span>'
+// The dialog grows from the button that opened it.
+let source
+function soundButton(){
+ const b=$('[data-act="sound"]')
+ b.innerHTML=icon(soundOn()?'Volume2':'VolumeX');b.ariaPressed=soundOn();b.ariaLabel='Sound effects';b.title='Sound effects: '+(soundOn()?'on':'off')
+}
+soundButton()
+document.addEventListener('pointerdown',e=>{if(e.target.closest('button'))play.press()})
 function toast(msg){
  clearTimeout(timer);field('toast').textContent=msg;field('toast').hidden=false
  timer=setTimeout(()=>field('toast').hidden=true,3500)
@@ -54,31 +66,60 @@ function toast(msg){
 function issue(msg='',target){
  field('error').hidden=!msg;field('error').textContent=msg
  if(target)target.focus()
- if(msg)field('error').scrollIntoView({block:'nearest'})
+ if(msg){play.error();field('error').scrollIntoView({block:'nearest'})}
 }
 function sync(){
  for(const el of [job,cv]){
    const n=words(el.value)
-   field(el.id+'Count').textContent=n+' word'+(n===1?'':'s')
+   const box=field(el.id+'Count')
+   roll(box.firstChild,n);box.lastChild.textContent=n===1?'word':'words'
    $('.clear[data-id="'+el.id+'"]').hidden=!el.value
  }
- issue()
+ issue();nextStep()
+}
+// The main button always names the next step.
+function nextStep(){
+ const todo=!job.value.trim()?'Add job description':!cv.value.trim()?'Add your '+kind.value.toLowerCase():''
+ field('next').textContent=todo||'Analyze match'
+ $('.analyze').classList.toggle('wait',!!todo)
 }
 function updateKind(){
  field('kindText').textContent=kind.value
  cv.setAttribute('aria-label',kind.value)
- cv.placeholder=kind.value==='Resume'?'Paste your resume here or upload a PDF, DOCX or TXT file below…':'Paste your portfolio case studies or project descriptions here, or upload a PDF, DOCX or TXT file…'
+ cv.placeholder=kind.value==='Resume'?'Paste your resume here, or drop a PDF, DOCX or TXT file…':'Paste your portfolio case studies or project descriptions here, or drop a PDF, DOCX or TXT file…'
+ nextStep()
 }
 kind.onchange=updateKind
+// Building and drawing a page takes a while, longer on slow devices. Motion waits until the browser
+// has drawn quickly for 50ms, or for 600ms at most.
+let turn=0
+function settle(run){
+ const mine=++turn,start=performance.now(),still=matchMedia('(prefers-reduced-motion: reduce)').matches
+ let last=start,calm=start
+ document.body.classList.remove('go')
+ requestAnimationFrame(function wait(now){
+  if(mine!==turn)return
+  if(now-last>25)calm=now
+  last=now
+  if(!still&&now-calm<50&&now-start<600)return requestAnimationFrame(wait)
+  document.body.classList.add('go');run?.()
+ })
+}
 function page(show){
+ if(results.hidden===show)window.scrollTo(0,0)
  field('entry').hidden=show;results.hidden=!show;field('example').hidden=show;field('reset').hidden=!show
  document.body.classList.remove('intro')
+ field('entry').classList.add('return')
  document.body.classList.toggle('view',show)
- window.scrollTo(0,0)
+ if(!show)settle(()=>results.hidden&&document.body.style.removeProperty('--score'))
 }
 function open(title,body,footer=''){
  $('.modalInner').innerHTML=`<div class="row split modalHead"><h2 id="modalTitle">${title}</h2>${button('close','','X','dismiss','aria-label="Close"')}</div><div class="modalBody">${body}</div>${footer?'<div class="actions">'+footer+'</div>':''}`
- if(!modal.open)modal.showModal()
+ if(!modal.open){
+   play.open();modal.showModal()
+   const from=source?.getBoundingClientRect(),w=modal.offsetWidth,h=modal.offsetHeight
+   modal.style.transformOrigin=from?.width?(from.x+from.width/2-(innerWidth-w)/2)+'px '+(from.y+from.height/2-(innerHeight-h)/2)+'px':''
+ }
  modal.scrollTop=0
 }
 function confirmChange(title,msg,go,fn){
@@ -97,7 +138,7 @@ async function upload(id,file){
  busy=true;issue();field('review').querySelector('button.analyze').disabled=true
  const btn=$('.filebtn[data-id="'+id+'"]'),old=btn.innerHTML
  btn.textContent='Reading…'
- try{const text=await read(file);replace(field(id),text);if(!modal.open)toast('File loaded. Check the extracted text before reviewing.')}
+ try{const text=await read(file);replace(field(id),text);if(!modal.open){play.done();toast('File loaded. Check the extracted text before reviewing.')}}
  catch(e){issue(e.message.length<105?e.message:'File unreadable. Paste the text instead.')}
  finally{busy=false;btn.innerHTML=old;field('review').querySelector('button.analyze').disabled=false}
 }
@@ -113,18 +154,24 @@ for(const el of [job,cv]){
  box.ondragleave=e=>{if(!box.contains(e.relatedTarget))box.classList.remove('drag')}
  box.ondrop=e=>{box.classList.remove('drag');if(e.dataTransfer.files.length){e.preventDefault();upload(el.id,e.dataTransfer.files[0])}}
 }
-function resize(el){el.style.height='auto';el.style.height=el.scrollHeight+2+'px'}
-const sizeAll=()=>all('[data-draft]').forEach(resize)
+// Browsers with field-sizing do this in CSS. For the rest, measure every box before changing any.
+function resize(...boxes){
+ if(CSS.supports('field-sizing','content'))return
+ for(const el of boxes)el.style.height='auto'
+ const heights=boxes.map(el=>el.scrollHeight+2)
+ boxes.forEach((el,i)=>el.style.height=heights[i]+'px')
+}
+const sizeAll=()=>resize(...all('[data-draft]'))
 window.addEventListener('resize',()=>{if(!results.hidden)sizeAll()})
 results.oninput=e=>{if(e.target.hasAttribute('data-draft')){drafts[result.rows[+e.target.dataset.draft].idx]=e.target.value;resize(e.target)}}
-function countUp(from,to){
- const el=$('.ring strong'),start=performance.now()
- if(from===to||matchMedia('(prefers-reduced-motion: reduce)').matches)return
- requestAnimationFrame(function step(now){
-   const t=Math.min(1,Math.max(0,(now-start)/1100))
-   el.textContent=Math.round(from+(to-from)*(1-(1-t)**3))
-   if(t<1&&el.isConnected)requestAnimationFrame(step)
- })
+function count(from){
+ const first=!from,to=result.score
+ for(const el of results.querySelectorAll('.odo')){
+   const big=el.closest('.total')
+   roll(el,undefined,first?1100:700,first&&big?1:0)
+ }
+ const quiet=from?.score===to||matchMedia('(prefers-reduced-motion: reduce)').matches
+ play.score(from?.score??0,to,quiet?0:first?1.1:.7)
 }
 function render(){
  const from=results.hidden?null:result
@@ -135,12 +182,16 @@ function render(){
  results.innerHTML=report(result,kind.value,job.value,drafts,history.length,from)
  field('toast').hidden=true
  page(true);sizeAll();$('#reportTitle').focus({preventScroll:true})
- countUp(from?.score??0,result.score)
+ settle(()=>{
+  if(results.hidden)return
+  document.body.style.setProperty('--score',result.score/100)
+  count(from)
+ })
 }
 function analyze(){
  if(busy)return
- if(!job.value.trim())return issue('Add a job description to get started.',job)
- if(!cv.value.trim())return issue('Add your '+kind.value.toLowerCase()+' to compare with the role.',cv)
+ if(!job.value.trim())return job.focus()
+ if(!cv.value.trim())return cv.focus()
  if(/^https?:\/\/\S+$/i.test(cv.value.trim())||/^https?:\/\/\S+$/i.test(job.value.trim()))return issue('Paste the page text instead of a URL. Matchdawn works offline.')
  if(job.value!==previousJob){terms=extract(job.value);history=[];drafts={}}
  if(cv.value!==previousCV){drafts={};history=[]}
@@ -184,19 +235,22 @@ function apply(i){
  const row=result.rows[i],text=drafts[row.idx].trim()
  const el=$('[data-draft="'+i+'"]')
  if(!text||/[\[\]]/.test(text)||text===row.s){
-   el.focus()
+   el.focus();play.error()
    const m=/\[[^\]]*\]/.exec(text)
    if(m)el.setSelectionRange(m.index,m.index+m[0].length)
    return toast(!text?'Enter your revised bullet first.':text===row.s?'Edit the bullet before applying.':'Replace all brackets with details you can verify.')
  }
- const old=result.score,change=text.length-row.s.length
+ const old=result.score,top=el.closest('article').getBoundingClientRect().top,change=text.length-row.s.length
  if(cv.value.length+change>80000)return toast('This would exceed 80,000 characters.')
  history.push({text:cv.value,drafts})
  const next={}
  for(const r of result.rows)if(r.idx!==row.idx)next[r.idx+(r.idx>row.idx?change:0)]=drafts[r.idx]
  drafts=next
  cv.value=cv.value.slice(0,row.idx)+text+cv.value.slice(row.idx+row.s.length)
- sync();render();toast('Applied rewrite. Score '+old+' → '+result.score+' / 100')
+ sync();render();toast('Applied. Score '+old+' → '+result.score+' / 100')
+ // Keep the reader's place: the next bullet to fix takes the spot of the one just applied.
+ const left=all('.rewrites article'),spot=left.find(a=>+a.id.slice(4)>=i)??left.at(-1)??$('#rewrites h2')
+ spot.tabIndex=-1;spot.focus({preventScroll:true});window.scrollBy(0,spot.getBoundingClientRect().top-top)
 }
 function save(){
  const {score,breakdown,items,rows}=result
@@ -210,7 +264,7 @@ function save(){
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));link.download='Matchdawn-'+kind.value+'-review.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
 }
 async function copy(text){
- try{await navigator.clipboard.writeText(text);toast('Copied to clipboard')}
+ try{await navigator.clipboard.writeText(text);play.done();toast('Copied to clipboard')}
  catch{
    open('Copy text','<textarea id="manualCopy" readonly>'+esc(text)+'</textarea><p>Press Ctrl+C or ⌘C to copy.</p>')
    field('manualCopy').select()
@@ -220,7 +274,7 @@ function reset(){
  job.value=cv.value=previousCV=previousJob='';terms=[];drafts={};history=[];result=null;results.replaceChildren();kind.selectedIndex=0;updateKind();sync();page(false);job.focus()
 }
 function example(){
- const load=()=>{job.value=sampleJob;cv.value=kind.value==='Portfolio'?samplePortfolio:sampleCV;previousJob='';sync();toast('Example loaded. Select Analyze match to score it.')}
+ const load=()=>{job.value=sampleJob;cv.value=kind.value==='Portfolio'?samplePortfolio:sampleCV;previousJob='';sync();analyze();setTimeout(()=>results.hidden||toast('Sample report. Start a new review to use your own documents.'),1300)}
  if(job.value||cv.value)confirmChange('Load the example?','This will replace both input fields with sample text.','Load example',load)
  else load()
 }
@@ -228,9 +282,12 @@ document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-act]')
  if(!el)return
  const {act,id,i}=el.dataset
+ source=el
+ if(!e.detail)play.press()
  switch(act){
  case 'close':modal.close();break
  case 'confirm':modal.close();confirmFn();break
+ case 'sound':setSound(!soundOn());soundButton();play.done();break
  case 'rubric':open('Scoring rubric',rubric,button('close','Got it','','primary'));break
  case 'example':example();break
  case 'file':inputId=id;field('file').click();break
@@ -239,7 +296,12 @@ document.addEventListener('click',async e=>{
    catch{field(id).focus();toast('Use Ctrl+V, ⌘V or your device’s Paste command.')}break
  case 'clear':field(id).value='';sync();field(id).focus();break
  case 'back':page(false);break
- case 'reset':confirmChange('Start a new review?','This clears both documents, edits and the current report.','Start over',reset);break
+ case 'go':{
+   const box=field(el.dataset.to)
+   box.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});box.querySelector('h2').focus({preventScroll:true});break
+ }
+ case 'reset':if(job.value===sampleJob&&[sampleCV,samplePortfolio].includes(cv.value)){reset();break}
+   confirmChange('Start a new review?','This clears both documents, edits and the current report.','Start over',reset);break
  case 'terms':editor();break
  case 'remove':editing.splice(+i,1);termList();break
  case 'saveTerms':terms=editing;modal.close();render();toast('Keyword weights updated');break
@@ -256,5 +318,8 @@ document.addEventListener('click',async e=>{
 })
 window.addEventListener('beforeunload',e=>{if(job.value||cv.value)e.preventDefault()})
 modal.addEventListener('click',e=>{if(e.target===modal)modal.close()})
+modal.addEventListener('close',play.close)
 updateKind()
 sync()
+warm()
+settle()
