@@ -11,6 +11,7 @@
   "type": "module",
   "name": "rolewise",
   "version": "1.0.0",
+  "license": "MIT",
   "scripts": {
     "build": "node build.cjs",
     "test": "node checks.js",
